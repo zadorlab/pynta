@@ -2507,3 +2507,190 @@ def get_atom_bond_framework_maps(mol,slab_mol,max_removed=1):
         if maps:
             return maps
     return []
+
+def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=True):
+    """
+    map the atoms of a 2D atom-bond Molecule onto the atoms of a 3D slab
+    the base mapping is the largest incomplete isomorphism between the slab's atom-bond Molecule and mol
+    (every bond of mol between mapped atoms exists in the slab, but the slab may have extra bonds that need broken)
+    the mapping is then extended with extend_atom_bond_slab_map to cover atoms that need to form new bonds
+    The incomplete isomorphism search can be very slow on metal lattices and on a single metal slab it can find
+    scrambled mappings, so the metal frameworks are matched first with get_atom_bond_framework_maps (exactly, or
+    with one metal atom that moves, is added or is removed left out) and the incomplete isomorphism is only used to
+    map the remaining atoms with those metal atoms pinned. If the frameworks still do not match the incomplete
+    isomorphism is run on the full graphs and composed with every automorphism of the slab.
+    The 2D graph cannot distinguish between symmetry equivalent slab atoms (ex: the top and bottom layers),
+    if use_symmetry the mapping with the lowest get_atom_bond_slab_map_cost among these options is chosen
+    initial_map is an optional dictionary mapping mol atom indices to slab atom indices that must be included,
+    when the metal framework changes by more than one atom pinning a few unchanged atoms (ex: several bottom
+    layer metal atoms) can speed up the isomorphism search dramatically
+    returns a dictionary mapping mol atom indices to slab atom indices
+    """
+    if slab_mol is None:
+        slab_mol = atoms_to_atom_bond_mol(slab)
+    slab_inds = {a:i for i,a in enumerate(slab_mol.atoms)}
+    mol_inds = {a:i for i,a in enumerate(mol.atoms)}
+
+    def find_map(pins):
+        iso_initial_map = {slab_mol.atoms[s]:mol.atoms[m] for m,s in pins.items()} if pins else None
+        isos = slab_mol.find_largest_incomplete_isomorphisms(mol,initial_map=iso_initial_map,save_order=True)
+        return {mol_inds[ma]:slab_inds[sa] for sa,ma in isos[0].items()}
+
+    framework_maps = get_atom_bond_framework_maps(mol,slab_mol)
+    if initial_map:
+        framework_maps = [fm for fm in framework_maps if all(fm[m] == s for m,s in initial_map.items() if m in fm)]
+
+    if framework_maps:
+        if not use_symmetry:
+            framework_maps = framework_maps[:1]
+        candidates = []
+        for fm in framework_maps:
+            pins = dict(fm)
+            if initial_map:
+                pins.update(initial_map)
+            candidates.append(find_map(pins))
+    else:
+        mol_slab_map = find_map(initial_map)
+        candidates = [mol_slab_map]
+        if use_symmetry:
+            for aut in get_atom_bond_automorphisms(slab_mol):
+                cand = {m:aut[s] for m,s in mol_slab_map.items()}
+                if initial_map is None or all(cand.get(m) == s for m,s in initial_map.items()):
+                    candidates.append(cand)
+
+    candidates = [extend_atom_bond_slab_map(mol,slab,slab_mol,cand) for cand in candidates]
+
+    return min(candidates,key=lambda cand: get_atom_bond_slab_map_cost(mol,slab,slab_mol,cand))
+
+def get_position_clash_score(atoms,sym,pos,ignore_inds=[],clash_factor=0.9):
+    """
+    minimum over the atoms not in ignore_inds of the distance from pos divided by
+    clash_factor times the sum of the covalent radii, values >= 1 indicate no clash
+    """
+    inds = [i for i in range(len(atoms)) if i not in ignore_inds]
+    if len(inds) == 0:
+        return np.inf
+    _,d = get_distances([pos],atoms.positions[inds],cell=atoms.cell,pbc=atoms.pbc)
+    threshs = clash_factor*(covalent_radii[atomic_numbers[sym]] + covalent_radii[atoms.numbers[inds]])
+    return np.min(d[0]/threshs)
+
+def pick_position(atoms,sym,positions,ignore_inds=[],clash_factor=0.9):
+    """
+    the first of the candidate positions (any iterable) that does not clash with the atoms not in ignore_inds
+    (see get_position_clash_score), otherwise the least clashing one, None if there are no candidates
+    """
+    best_pos = None
+    best_score = -np.inf
+    for pos in positions:
+        score = get_position_clash_score(atoms,sym,pos,ignore_inds=ignore_inds,clash_factor=clash_factor)
+        if score >= 1.0:
+            return pos
+        if score > best_score:
+            best_score = score
+            best_pos = pos
+    return best_pos
+
+def get_sphere_directions(n=100):
+    """
+    n roughly evenly spaced unit vectors (Fibonacci sphere)
+    """
+    inds = np.arange(n) + 0.5
+    phi = np.arccos(1.0 - 2.0*inds/n)
+    theta = np.pi*(1.0 + 5.0**0.5)*inds
+    return np.array([np.cos(theta)*np.sin(phi),np.sin(theta)*np.sin(phi),np.cos(phi)]).T
+
+def get_neighbor_image_sets(atoms,neighbor_inds,bond_lengths,tol=0.3,max_sets=64):
+    """
+    candidate sets of periodic image positions for the atoms at neighbor_inds that a single atom could bond to
+    every image of each neighbor within bond_lengths[0]+bond_lengths[k]+tol of the first neighbor is considered and
+    sets are kept if every pair of images is within the sum of their bond lengths + tol of each other
+    returns a list of arrays of positions (at most max_sets), the minimum image set first
+    """
+    p0 = atoms.positions[neighbor_inds[0]]
+    mic_pos = p0 + get_mic_vectors(atoms,p0,atoms.positions[neighbor_inds])
+    shifts = [n1*atoms.cell[0]+n2*atoms.cell[1]+n3*atoms.cell[2] for n1 in (-1,0,1) for n2 in (-1,0,1) for n3 in (-1,0,1)
+              if all(atoms.pbc[k] or n == 0 for k,n in enumerate((n1,n2,n3)))]
+    options = [[p0]]
+    for k in range(1,len(neighbor_inds)):
+        opts = [mic_pos[k]+sh for sh in shifts if np.linalg.norm(mic_pos[k]+sh-p0) <= bond_lengths[0]+bond_lengths[k]+tol]
+        options.append(opts if opts else [mic_pos[k]])
+    sets = [mic_pos]
+    for combo in itertools.product(*options):
+        npos = np.array(combo)
+        if np.allclose(npos,mic_pos):
+            continue
+        if all(np.linalg.norm(npos[m]-npos[n]) <= bond_lengths[m]+bond_lengths[n]+tol
+               for m in range(len(npos)) for n in range(m+1,len(npos))):
+            sets.append(npos)
+        if len(sets) >= max_sets:
+            break
+    return sets
+
+def get_added_atom_position(atoms,sym,neighbor_inds,bond_lengths,away_vector=None,clash_factor=0.9,ndirs=100,ignore_inds=None,
+                            upper_side=False,below_tol=0.5):
+    """
+    estimate a position for a new atom of element sym bonded to the atoms at neighbor_inds
+    bond_lengths are the target bond lengths to each neighbor
+    the atom is placed along away_vector (default +z) from the neighbor (one neighbor) or
+    from the center of the neighbors at a height that roughly gives the bond lengths (multiple neighbors),
+    with multiple neighbors the position is then refined by least squares to match each bond length using the set
+    of periodic images of the neighbors (see get_neighbor_image_sets) that matches the bond lengths best
+    if that position clashes with other atoms other directions are tried, preferring those closest to away_vector
+    clashes with the neighbors and ignore_inds (default just the neighbors) are ignored
+    if upper_side (for slabs with their surface on the +z side) only directions pointing up are tried and positions more
+    than below_tol below the center of the neighbors are rejected, if no such position avoids clashes the least clashing
+    position on the upper side is used, and only if there is none the least clashing position overall
+    """
+    if ignore_inds is None:
+        ignore_inds = neighbor_inds
+    if away_vector is None or np.linalg.norm(away_vector) < 1e-6:
+        away_vector = np.array([0.0,0.0,1.0])
+    away_vector = np.asarray(away_vector)/np.linalg.norm(away_vector)
+    if upper_side and away_vector[2] < 0.0: #flatten a downward away vector onto the surface plane, or point it up
+        away_vector = away_vector - np.array([0.0,0.0,away_vector[2]])
+        away_vector = away_vector/np.linalg.norm(away_vector) if np.linalg.norm(away_vector) > 1e-6 else np.array([0.0,0.0,1.0])
+    bond_lengths = np.asarray(bond_lengths,dtype=float)
+
+    def start(npos,v):
+        center = npos.mean(axis=0)
+        if len(npos) == 1:
+            return center + bond_lengths[0]*v
+        r = np.mean(np.linalg.norm(npos-center,axis=1))
+        return center + np.sqrt(max(np.mean(bond_lengths)**2 - r**2,0.0))*v
+
+    def refine(npos,pos):
+        if len(npos) == 1:
+            return pos,0.0
+        res = least_squares(lambda x: np.linalg.norm(npos-x,axis=1)-bond_lengths,pos)
+        return res.x,float(np.sqrt(np.mean(res.fun**2)))
+
+    #use the set of neighbor images that can best be bonded to simultaneously
+    image_sets = get_neighbor_image_sets(atoms,neighbor_inds,bond_lengths)
+    npos = min(image_sets,key=lambda ps: refine(ps,start(ps,away_vector))[1])
+
+    dirs = get_sphere_directions(ndirs)
+    dirs = dirs[np.argsort(-dirs @ away_vector)]
+    dirs = np.vstack([away_vector,dirs])
+    if upper_side:
+        dirs = dirs[dirs[:,2] >= 0.0]
+    candidates = lambda: (refine(npos,start(npos,v))[0] for v in dirs)
+
+    pos = None
+    if upper_side: #skip mirror solutions below the neighbors
+        center_z = npos[:,2].mean()
+        pos = pick_position(atoms,sym,(p for p in candidates() if p[2] >= center_z - below_tol),ignore_inds,clash_factor)
+    if pos is None:
+        pos = pick_position(atoms,sym,candidates(),ignore_inds,clash_factor)
+    return pos
+
+def get_fragment_seed_position(atoms,sym,height=3.0,clash_factor=0.9,ngrid=5):
+    """
+    position for the first atom of a fragment with no bonds to atoms already placed
+    placed height Angstroms above the highest atom, near the center of the cell in x-y
+    trying other x-y grid points if that position clashes
+    """
+    z = np.max(atoms.positions[:,2]) + height if len(atoms) > 0 else 0.0
+    fracs = np.array([[x,y] for x in np.linspace(0.0,1.0,ngrid,endpoint=False) for y in np.linspace(0.0,1.0,ngrid,endpoint=False)])
+    fracs = fracs[np.argsort(np.linalg.norm(fracs-0.5,axis=1))]
+    positions = [np.append((f[0]*atoms.cell[0] + f[1]*atoms.cell[1])[:2],z) for f in fracs]
+    return pick_position(atoms,sym,positions,clash_factor=clash_factor)
