@@ -2351,3 +2351,98 @@ def estimate_bond_length(sym1,sym2,bond_lengths=None):
         return bond_lengths[key]
     return covalent_radii[atomic_numbers[sym1]] + covalent_radii[atomic_numbers[sym2]]
 
+def extend_atom_bond_slab_map(mol,slab,slab_mol,mol_slab_map):
+    """
+    The incomplete isomorphism requires every bond of mol between mapped atoms to already exist in the slab
+    so atoms that need to form a bond with another mapped atom (ex: an adsorbate moving between sites)
+    are left unmapped and would otherwise be removed and re-added. This greedily maps the remaining unmapped
+    mol atoms bonded to mapped atoms onto unmapped slab atoms of the same element, preferring slab atoms already
+    bonded to the most images of the mol atom's mapped neighbors and then the slab atom closest to those images.
+    Atoms mapped this way that change most of their bonds are repositioned by get_atom_bond_3D_initial_guess
+    so they keep their identity, but end up where a removed and re-added atom would be.
+    returns the extended dictionary mapping mol atom indices to slab atom indices
+    """
+    mol_slab_map = dict(mol_slab_map)
+    mol_neighbors = get_atom_bond_mol_neighbors(mol)
+    slab_neighbors = get_atom_bond_mol_neighbors(slab_mol)
+    mol_syms = [a.element.symbol for a in mol.atoms]
+    slab_syms = slab.get_chemical_symbols()
+    free = set(range(len(slab))) - set(mol_slab_map.values())
+
+    while True:
+        best = None
+        for i in range(len(mol.atoms)):
+            if i in mol_slab_map:
+                continue
+            nbrs = [mol_slab_map[j] for j in mol_neighbors[i] if j in mol_slab_map]
+            if len(nbrs) == 0:
+                continue
+            for s in free:
+                if slab_syms[s] != mol_syms[i]:
+                    continue
+                shared = len(slab_neighbors[s] & set(nbrs))
+                dist = np.mean(np.linalg.norm(get_mic_vectors(slab,slab.positions[s],slab.positions[nbrs]),axis=1))
+                key = (-shared,-len(nbrs),dist)
+                if best is None or key < best[0]:
+                    best = (key,i,s)
+        if best is None:
+            break
+        _,i,s = best
+        mol_slab_map[i] = s
+        free.remove(s)
+
+    return mol_slab_map
+
+def get_atom_bond_automorphisms(mol):
+    """
+    returns a list of every automorphism of the atom-bond Molecule mol as dictionaries mapping atom indices to atom indices
+    for slabs these are the lattice symmetries (translations, rotations, reflections and flipping the slab over)
+    """
+    mol_copy = mol.copy(deep=True)
+    inds = {a:i for i,a in enumerate(mol.atoms)}
+    copy_inds = {a:i for i,a in enumerate(mol_copy.atoms)}
+    isos = mol.find_isomorphism(mol_copy,save_order=True)
+    return [{inds[a]:copy_inds[b] for a,b in iso.items()} for iso in isos]
+
+def get_fixed_atom_indices(atoms):
+    """
+    indices of atoms fixed by FixAtoms constraints
+    """
+    fixed = set()
+    for c in atoms.constraints:
+        if isinstance(c,FixAtoms):
+            fixed |= set(int(i) for i in c.get_indices())
+    return fixed
+
+def get_slab_mid_plane(atoms):
+    """
+    height of the middle of the slab (the average z of the metal atoms), None if there are no metal atoms
+    slabs are assumed to have their surface on the +z side
+    """
+    zs = [a.position[2] for a in atoms if a.symbol not in nonmetal_symbols]
+    return float(np.mean(zs)) if zs else None
+
+def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
+    """
+    cost used to choose between mappings of mol onto slab, returns a tuple to be minimized lexicographically:
+    (number of mol atoms that must be added, number of fixed slab atoms involved in bond changes,
+    number of slab atoms below the slab mid-plane involved in bond changes, number of bonds formed or broken
+    between mapped atoms, minus the average height of the slab atoms involved in bond changes,
+    total slab distance between atoms that must form bonds)
+    the height terms keep changes on the top (+z) side of slabs whose top and bottom have the same bonding
+    """
+    formed,kept,broken = get_atom_bond_changes(mol,slab_mol,mol_slab_map)
+    fixed = get_fixed_atom_indices(slab)
+    #slab atoms in bonds that change or bonded to atoms that must be added
+    changed = {mol_slab_map[i] for b in formed | broken for i in b}
+    for i,j in get_atom_bond_mol_bonds(mol):
+        if (i in mol_slab_map) != (j in mol_slab_map):
+            changed.add(mol_slab_map[i] if i in mol_slab_map else mol_slab_map[j])
+    nchanges = len(formed) + len(broken)
+    formed_dist = sum(slab.get_distance(mol_slab_map[i],mol_slab_map[j],mic=True) for i,j in formed)
+
+    zavg = np.mean(slab.positions[list(changed),2]) if changed else 0.0
+    mid = get_slab_mid_plane(slab)
+    nbelow = len([s for s in changed if slab.positions[s,2] < mid]) if mid is not None else 0
+    return (len(mol.atoms)-len(mol_slab_map),len(changed & fixed),nbelow,nchanges,round(-zavg,6),round(formed_dist,6))
+
