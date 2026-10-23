@@ -2427,9 +2427,10 @@ def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
     cost used to choose between mappings of mol onto slab, returns a tuple to be minimized lexicographically:
     (number of mol atoms that must be added, number of fixed slab atoms involved in bond changes,
     number of slab atoms below the slab mid-plane involved in bond changes, number of bonds formed or broken
-    between mapped atoms, minus the average height of the slab atoms involved in bond changes,
-    total slab distance between atoms that must form bonds)
-    the height terms keep changes on the top (+z) side of slabs whose top and bottom have the same bonding
+    between mapped atoms, total slab distance between atoms that must form bonds,
+    minus the average height of the slab atoms involved in bond changes)
+    the height terms keep changes on the top (+z) side of slabs whose top and bottom have the same bonding, the
+    average height only breaks ties so it cannot pick a mapping that moves a different atom farther
     """
     formed,kept,broken = get_atom_bond_changes(mol,slab_mol,mol_slab_map)
     fixed = get_fixed_atom_indices(slab)
@@ -2444,7 +2445,7 @@ def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
     zavg = np.mean(slab.positions[list(changed),2]) if changed else 0.0
     mid = get_slab_mid_plane(slab)
     nbelow = len([s for s in changed if slab.positions[s,2] < mid]) if mid is not None else 0
-    return (len(mol.atoms)-len(mol_slab_map),len(changed & fixed),nbelow,nchanges,round(-zavg,6),round(formed_dist,6))
+    return (len(mol.atoms)-len(mol_slab_map),len(changed & fixed),nbelow,nchanges,round(formed_dist,6),round(-zavg,6))
 
 nonmetal_symbols = {"H","He","B","C","N","O","F","Ne","Si","P","S","Cl","Ar","As","Se","Br","Kr","Te","I","Xe","At","Rn"}
 
