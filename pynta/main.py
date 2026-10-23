@@ -6,6 +6,7 @@ from molecule.molecule import Molecule
 import ase.build
 from ase.io import read, write
 from ase import Atoms, Atom
+from ase.calculators.singlepoint import SinglePointCalculator
 from acat.adsorption_sites import SlabAdsorptionSites
 from acat.adsorbate_coverage import SlabAdsorbateCoverage
 from acat.settings import site_heights, adsorbate_molecule
@@ -27,6 +28,32 @@ import logging
 #logger
 logger = logging.getLogger(__name__)
 logging.basicConfig(filename='pynta.log', level=logging.INFO)
+
+def sort_slab_bottom_to_top(slab,layers):
+    """
+    reorder slab layers so the bottom layer comes first
+    the "freeze up to N" constraints assume this ordering, but some ase builders (ex: fcc211) list the top layer first
+    atoms are treated as layers-many equal sized blocks ordered by mean z, the order within each block is kept
+    so small z shifts within a layer from optimization never trigger a reorder
+    energy, forces and other calculator results are carried over to the reordered slab
+    returns the reordered slab and whether the order changed
+    """
+    nslab = len(slab)
+    if nslab % layers != 0:
+        logger.warning('slab has {} atoms which is not divisible into {} layers, not reordering'.format(nslab,layers))
+        return slab,False
+    blocks = np.arange(nslab).reshape(layers,nslab//layers)
+    block_z = slab.positions[blocks,2].mean(axis=1)
+    block_order = np.argsort(block_z,kind="stable")
+    if np.array_equal(block_order,np.arange(layers)):
+        return slab,False
+    order = blocks[block_order].flatten()
+    new_slab = slab[order]
+    if slab.calc is not None and slab.calc.results:
+        results = {k: (v[order] if isinstance(v,np.ndarray) and v.ndim > 0 and len(v) == nslab else v)
+                   for k,v in slab.calc.results.items()}
+        new_slab.calc = SinglePointCalculator(new_slab,**results)
+    return new_slab,True
 
 
 class Pynta:
@@ -147,6 +174,13 @@ class Pynta:
         self.spcs_list = spcs_list
         
         self.slab = read(self.slab_path) if self.slab_path else None
+        if self.slab is not None:
+            self.slab,reordered = sort_slab_bottom_to_top(self.slab,self.repeats[2])
+            if reordered: #tasks read the slab from slab_path so it must be written in the sorted order
+                self.slab_path = os.path.join(self.path,"slab.xyz")
+                os.makedirs(self.path,exist_ok=True)
+                write(self.slab_path,self.slab)
+                logger.info('Reordered slab atoms bottom to top and wrote to {}'.format(self.slab_path))
         self.njobs_queue = njobs_queue
         self.num_jobs = num_jobs
         self.label = label
@@ -197,6 +231,7 @@ class Pynta:
             slab = slab_type(symbol=self.metal,size=self.repeats,a=self.a,vacuum=self.vacuum,c=self.c)
         else:
             slab = slab_type(symbol=self.metal,size=self.repeats,a=self.a,vacuum=self.vacuum)
+        slab,_ = sort_slab_bottom_to_top(slab,self.layers)
         slab.pbc = self.pbc
         write(os.path.join(self.path,"slab_init.xyz"),slab)
         self.slab_path = os.path.join(self.path,"slab.xyz")
