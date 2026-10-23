@@ -2919,13 +2919,37 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
 
     return atoms,potentials,mol_to_atoms_map
 
+def get_guard_rail_potentials(atoms,potentials,retention_factor=1.0,retention_skin=0.4,only_formed=False):
+    """
+    potentials that only keep the bonding of mol: bond potentials (new bonds pulled to an estimated length) are
+    replaced by one sided retention potentials, so those bonds are only held within bonding distance
+    (retention_factor*(sum of covalent radii) + retention_skin) while the repulsion and nonbonded repulsion potentials
+    keep bonds that should not exist from forming, bond lengths are then left to the interatomic potential
+    if only_formed just the bonds already within that distance in atoms are replaced
+    """
+    guard = deepcopy(potentials)
+    bond_potentials = guard.pop("atom_bond_potentials",[])
+    guard["atom_bond_potentials"] = []
+    for p in bond_potentials:
+        dmax = retention_factor*(covalent_radii[atoms.numbers[p["ind1"]]] + covalent_radii[atoms.numbers[p["ind2"]]]) + retention_skin
+        if only_formed and atoms.get_distance(p["ind1"],p["ind2"],mic=True) > dmax:
+            guard["atom_bond_potentials"].append(p)
+        else:
+            guard.setdefault("atom_retention_potentials",[]).append({"ind1":p["ind1"],"ind2":p["ind2"],"k":p["k"],"dmax":float(dmax)})
+    return guard
+
 def optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculator",
                                         software_kwargs=None,constraints=None,opt_method="BFGS",fmax=0.05,steps=500,
-                                        trajectory=None):
+                                        trajectory=None,guard_rails=True):
     """
     Optimize an initial guess from get_atom_bond_3D_initial_guess with a (machine learning) interatomic potential
     plus the spring potentials. Kept separate from get_atom_bond_3D_initial_guess so the optimizations can be run
     separately (ex: in their own jobs).
+    The bond potentials pull new bonds to estimated lengths, which can be off by a few tenths of an Angstrom and
+    distort the structure enough that a following unconstrained relaxation leaves a shallow target minimum, so if
+    guard_rails new bonds already within bonding distance in atoms are only held there (see get_guard_rail_potentials)
+    and a second optimization with only guard rail potentials follows, keeping the bonding while the interatomic
+    potential sets the bond lengths.
 
     Args:
         atoms: ase Atoms object to optimize (not modified)
@@ -2936,10 +2960,12 @@ def optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculato
         constraints: list of ASE constraints or pynta constraint dictionaries, if None the constraints on atoms are kept
         opt_method: name of the ASE optimizer
         fmax, steps: optimizer convergence criteria and maximum number of steps
-        trajectory: optional trajectory file path
+        trajectory: optional trajectory file path (both optimizations are written to it)
+        guard_rails: if True hold new bonds already formed in atoms within bonding distance instead of pulling them to
+            their estimated length and follow the spring optimization with one using get_guard_rail_potentials
 
     Returns:
-        the optimized ase Atoms object and the remaining spring energy
+        the optimized ase Atoms object and the remaining spring energy (of the guard rail potentials if used)
     """
     atoms = deepcopy(atoms)
     if constraints is not None:
@@ -2950,11 +2976,16 @@ def optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculato
     else:
         calc = software
 
-    atoms.calc = SumCalculator([calc,SpringCalculator(**potentials)])
-    opt = name_to_ase_opt(opt_method)(atoms,trajectory=trajectory)
-    opt.run(fmax=fmax,steps=steps)
+    if guard_rails:
+        stages = [get_guard_rail_potentials(atoms,potentials,only_formed=True),get_guard_rail_potentials(atoms,potentials)]
+    else:
+        stages = [potentials]
+    for k,pots in enumerate(stages):
+        atoms.calc = SumCalculator([calc,SpringCalculator(**pots)])
+        opt = name_to_ase_opt(opt_method)(atoms,trajectory=trajectory,append_trajectory=k > 0)
+        opt.run(fmax=fmax,steps=steps)
 
-    Espring,_ = get_energy_forces_springs(atoms,**potentials)
+    Espring,_ = get_energy_forces_springs(atoms,**stages[-1])
 
     return atoms,Espring
 
