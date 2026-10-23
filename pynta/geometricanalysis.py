@@ -2316,3 +2316,38 @@ def get_atom_bond_changes(mol,slab_mol,mol_slab_map):
     mapped_slab_bonds = {tuple(sorted((slab_mol_map[a],slab_mol_map[b]))) for a,b in get_atom_bond_mol_bonds(slab_mol)
                          if a in slab_mol_map and b in slab_mol_map}
     return mapped_mol_bonds - mapped_slab_bonds, mapped_mol_bonds & mapped_slab_bonds, mapped_slab_bonds - mapped_mol_bonds
+
+def get_mic_vectors(atoms,pos,positions):
+    """
+    minimum image vectors from pos to each position in positions
+    """
+    vecs,_ = find_mic(np.asarray(positions)-np.asarray(pos),atoms.cell,atoms.pbc)
+    return vecs
+
+def get_atom_bond_lengths(atoms,mol=None):
+    """
+    average bond length in atoms for each pair of bonded elements
+    returns a dictionary mapping sorted element symbol tuples to the average bond length
+    """
+    if mol is None:
+        mol = atoms_to_atom_bond_mol(atoms)
+    syms = atoms.get_chemical_symbols()
+    lengths = dict()
+    for i,j in get_atom_bond_mol_bonds(mol):
+        key = tuple(sorted((syms[i],syms[j])))
+        if key not in lengths:
+            lengths[key] = []
+        lengths[key].append(atoms.get_distance(i,j,mic=True))
+    return {key:float(np.mean(v)) for key,v in lengths.items()}
+
+def estimate_bond_length(sym1,sym2,bond_lengths=None):
+    """
+    estimate the equilibrium bond length between two elements
+    uses bond_lengths (a dictionary mapping sorted element symbol tuples to lengths) if it has the pair
+    and otherwise the sum of the covalent radii
+    """
+    key = tuple(sorted((sym1,sym2)))
+    if bond_lengths and key in bond_lengths:
+        return bond_lengths[key]
+    return covalent_radii[atomic_numbers[sym1]] + covalent_radii[atomic_numbers[sym2]]
+
