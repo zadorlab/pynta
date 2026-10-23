@@ -2446,3 +2446,64 @@ def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
     nbelow = len([s for s in changed if slab.positions[s,2] < mid]) if mid is not None else 0
     return (len(mol.atoms)-len(mol_slab_map),len(changed & fixed),nbelow,nchanges,round(-zavg,6),round(formed_dist,6))
 
+nonmetal_symbols = {"H","He","B","C","N","O","F","Ne","Si","P","S","Cl","Ar","As","Se","Br","Kr","Te","I","Xe","At","Rn"}
+
+def get_atom_bond_submol(mol,inds):
+    """
+    new atom-bond Molecule with just the atoms of mol at inds (in that order) and the bonds between them
+    """
+    sub_inds = {i:k for k,i in enumerate(inds)}
+    return make_atom_bond_mol([mol.atoms[i].element.symbol for i in inds],
+                              [(sub_inds[i],sub_inds[j]) for i,j in get_atom_bond_mol_bonds(mol) if i in sub_inds and j in sub_inds])
+
+def get_framework_hash(symbols,neighbors,removed=(),iterations=3):
+    """
+    Weisfeiler-Lehman style hash of the graph given by element symbols and neighbor sets with the atoms in removed
+    deleted, graphs with different hashes cannot be isomorphic (equal hashes do not guarantee they are)
+    """
+    keep = [i for i in range(len(symbols)) if i not in removed]
+    labels = {i:symbols[i] for i in keep}
+    for _ in range(iterations):
+        labels = {i:hash((labels[i],tuple(sorted(labels[j] for j in neighbors[i] if j in labels)))) for i in keep}
+    return hash(tuple(sorted(labels.values())))
+
+def get_atom_bond_framework_maps(mol,slab_mol,max_removed=1):
+    """
+    find every isomorphism between the metal frameworks (metal atoms and the bonds between them) of mol and slab_mol
+    if the frameworks are not isomorphic, frameworks with metal atoms removed (up to max_removed from each, as needed
+    to make the numbers of metal atoms match) are compared instead, so when a single metal atom moves, is added or
+    is removed every other metal atom is still mapped exactly, the fewest removals that give a match are used
+    returns a list of dictionaries mapping mol atom indices to slab atom indices (without the removed atoms),
+    empty if no match is found
+    """
+    mol_inds = [i for i,a in enumerate(mol.atoms) if a.element.symbol not in nonmetal_symbols]
+    slab_inds = [i for i,a in enumerate(slab_mol.atoms) if a.element.symbol not in nonmetal_symbols]
+    if len(mol_inds) == 0 or len(slab_inds) == 0:
+        return []
+    mol_framework = get_atom_bond_submol(mol,mol_inds)
+    slab_framework = get_atom_bond_submol(slab_mol,slab_inds)
+    mol_syms = [a.element.symbol for a in mol_framework.atoms]
+    slab_syms = [a.element.symbol for a in slab_framework.atoms]
+    mol_nbrs = get_atom_bond_mol_neighbors(mol_framework)
+    slab_nbrs = get_atom_bond_mol_neighbors(slab_framework)
+
+    diff = len(mol_inds) - len(slab_inds)
+    removal_counts = sorted([(k,k-diff) for k in range(max_removed+1) if 0 <= k-diff <= max_removed],key=sum)
+    for kmol,kslab in removal_counts:
+        slab_removals = dict()
+        for removed in itertools.combinations(range(len(slab_inds)),kslab):
+            slab_removals.setdefault(get_framework_hash(slab_syms,slab_nbrs,removed),[]).append(removed)
+        maps = []
+        for mol_removed in itertools.combinations(range(len(mol_inds)),kmol):
+            for slab_removed in slab_removals.get(get_framework_hash(mol_syms,mol_nbrs,mol_removed),[]):
+                mol_keep = [k for k in range(len(mol_inds)) if k not in mol_removed]
+                slab_keep = [k for k in range(len(slab_inds)) if k not in slab_removed]
+                mol_sub = get_atom_bond_submol(mol_framework,mol_keep)
+                slab_sub = get_atom_bond_submol(slab_framework,slab_keep)
+                mol_sub_inds = {a:mol_inds[mol_keep[k]] for k,a in enumerate(mol_sub.atoms)}
+                slab_sub_inds = {a:slab_inds[slab_keep[k]] for k,a in enumerate(slab_sub.atoms)}
+                for iso in slab_sub.find_isomorphism(mol_sub,save_order=True):
+                    maps.append({mol_sub_inds[ma]:slab_sub_inds[sa] for sa,ma in iso.items()})
+        if maps:
+            return maps
+    return []
