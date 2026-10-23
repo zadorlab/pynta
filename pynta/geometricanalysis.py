@@ -2508,7 +2508,7 @@ def get_atom_bond_framework_maps(mol,slab_mol,max_removed=1):
             return maps
     return []
 
-def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=True):
+def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=True,return_all=False):
     """
     map the atoms of a 2D atom-bond Molecule onto the atoms of a 3D slab
     the base mapping is the largest incomplete isomorphism between the slab's atom-bond Molecule and mol
@@ -2522,9 +2522,10 @@ def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=
     The 2D graph cannot distinguish between symmetry equivalent slab atoms (ex: the top and bottom layers),
     if use_symmetry the mapping with the lowest get_atom_bond_slab_map_cost among these options is chosen
     initial_map is an optional dictionary mapping mol atom indices to slab atom indices that must be included,
-    when the metal framework changes by more than one atom pinning a few unchanged atoms (ex: several bottom
+    when the metal framework changes by more than three atoms pinning a few unchanged atoms (ex: several bottom
     layer metal atoms) can speed up the isomorphism search dramatically
-    returns a dictionary mapping mol atom indices to slab atom indices
+    returns a dictionary mapping mol atom indices to slab atom indices, or if return_all a list of every candidate
+    mapping sorted by get_atom_bond_slab_map_cost
     """
     if slab_mol is None:
         slab_mol = atoms_to_atom_bond_mol(slab)
@@ -2560,6 +2561,8 @@ def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=
 
     candidates = [extend_atom_bond_slab_map(mol,slab,slab_mol,cand) for cand in candidates]
 
+    if return_all:
+        return sorted(candidates,key=lambda cand: get_atom_bond_slab_map_cost(mol,slab,slab_mol,cand))
     return min(candidates,key=lambda cand: get_atom_bond_slab_map_cost(mol,slab,slab_mol,cand))
 
 def get_position_clash_score(atoms,sym,pos,ignore_inds=[],clash_factor=0.9):
