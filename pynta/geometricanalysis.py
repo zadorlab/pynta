@@ -2653,19 +2653,21 @@ def get_neighbor_image_sets(atoms,neighbor_inds,bond_lengths,tol=0.3,max_sets=64
     return sets
 
 def get_added_atom_position(atoms,sym,neighbor_inds,bond_lengths,away_vector=None,clash_factor=0.9,ndirs=100,ignore_inds=None,
-                            upper_side=False,below_tol=0.5):
+                            upper_side=False,below_tol=0.5,image_tol=0.1):
     """
     estimate a position for a new atom of element sym bonded to the atoms at neighbor_inds
     bond_lengths are the target bond lengths to each neighbor
     the atom is placed along away_vector (default +z) from the neighbor (one neighbor) or
     from the center of the neighbors at a height that roughly gives the bond lengths (multiple neighbors),
-    with multiple neighbors the position is then refined by least squares to match each bond length using the set
-    of periodic images of the neighbors (see get_neighbor_image_sets) that matches the bond lengths best
-    if that position clashes with other atoms other directions are tried, preferring those closest to away_vector
-    clashes with the neighbors and ignore_inds (default just the neighbors) are ignored
-    if upper_side (for slabs with their surface on the +z side) only directions pointing up are tried and positions more
-    than below_tol below the center of the neighbors are rejected, if no such position avoids clashes the least clashing
-    position on the upper side is used, and only if there is none the least clashing position overall
+    with multiple neighbors the position is then refined by least squares to match each bond length using the sets
+    of periodic images of the neighbors (see get_neighbor_image_sets) that match the bond lengths within image_tol
+    (rms, A) of the best one, the most compact sets first
+    if that position clashes with other atoms, or would be within bonding distance of atoms that are not its
+    neighbors (ex: an atom returning to its own vacancy), other directions are tried, preferring those closest to
+    away_vector, clashes and bonds with the neighbors and ignore_inds (default just the neighbors) are ignored
+    if upper_side (for slabs with their surface on the +z side) only directions pointing up are tried and positions no
+    more than below_tol below the center of the neighbors are preferred, if none of those is free of clashes and
+    unwanted bonds the best position overall is used (ex: a site on the lower terrace of a step)
     """
     if ignore_inds is None:
         ignore_inds = neighbor_inds
@@ -2690,23 +2692,37 @@ def get_added_atom_position(atoms,sym,neighbor_inds,bond_lengths,away_vector=Non
         res = least_squares(lambda x: np.linalg.norm(npos-x,axis=1)-bond_lengths,pos)
         return res.x,float(np.sqrt(np.mean(res.fun**2)))
 
-    #use the set of neighbor images that can best be bonded to simultaneously
+    #candidates come from every set of neighbor images that can be bonded to about as well as the best one, the most
+    #compact sets first (atoms bonded to the same atom are normally close to each other)
+    def compactness(ps):
+        return sum(np.linalg.norm(ps[m]-ps[n]) for m in range(len(ps)) for n in range(m+1,len(ps)))
     image_sets = get_neighbor_image_sets(atoms,neighbor_inds,bond_lengths)
-    npos = min(image_sets,key=lambda ps: refine(ps,start(ps,away_vector))[1])
+    residuals = [refine(ps,start(ps,away_vector))[1] for ps in image_sets]
+    image_sets = sorted([ps for ps,r in zip(image_sets,residuals) if r <= min(residuals) + image_tol],key=compactness)
 
     dirs = get_sphere_directions(ndirs)
     dirs = dirs[np.argsort(-dirs @ away_vector)]
     dirs = np.vstack([away_vector,dirs])
     if upper_side:
         dirs = dirs[dirs[:,2] >= 0.0]
-    candidates = lambda: (refine(npos,start(npos,v))[0] for v in dirs)
+    def candidates(upper_only=False):
+        for ps in image_sets:
+            center_z = ps[:,2].mean()
+            for v in dirs:
+                p = refine(ps,start(ps,v))[0]
+                if not upper_only or p[2] >= center_z - below_tol:
+                    yield p
 
-    pos = None
-    if upper_side: #skip mirror solutions below the neighbors
-        center_z = npos[:,2].mean()
-        pos = pick_position(atoms,sym,(p for p in candidates() if p[2] >= center_z - below_tol),ignore_inds,clash_factor)
-    if pos is None:
-        pos = pick_position(atoms,sym,candidates(),ignore_inds,clash_factor)
+    key = lambda p: get_position_key(atoms,sym,p,ignore_inds,clash_factor,avoid_bonds=True)
+    upper = None
+    if upper_side: #prefer positions that are not below the neighbors (mirror solutions on a flat surface)
+        upper = pick_position(atoms,sym,candidates(upper_only=True),ignore_inds,clash_factor,avoid_bonds=True)
+        if upper is not None and key(upper)[0] and key(upper)[1] == 0:
+            return upper
+    #otherwise (ex: a lower step terrace is below the neighbors) the best position overall unless no better than upper
+    pos = pick_position(atoms,sym,candidates(),ignore_inds,clash_factor,avoid_bonds=True)
+    if upper is not None and key(upper) >= key(pos):
+        return upper
     return pos
 
 def get_fragment_seed_position(atoms,sym,height=3.0,clash_factor=0.9,ngrid=5):
