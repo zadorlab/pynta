@@ -1,6 +1,9 @@
 import unittest
 import os
 from pynta.geometricanalysis import *
+from ase.calculators.emt import EMT
+from ase.optimize import BFGS
+import ase.build
 
 class UtilsTest(unittest.TestCase):
 
@@ -506,6 +509,380 @@ class UtilsTest(unittest.TestCase):
                             self.assertAlmostEqual(benchmark[i],calculated[i])
                     else:
                         self.assertEqual(TS_validity_info[ts][ind][k],valid_info[ind][k])
+
+class AtomBondTest(unittest.TestCase):
+
+    def setUp(self):
+        self.slab = ase.build.fcc111("Cu",(3,3,3),vacuum=10.0)
+        self.slab.set_constraint(FixAtoms(indices=list(range(9)))) #bottom layer
+        self.nslab = len(self.slab)
+        self.top_layer = list(range(18,27))
+        self.OH = self.slab.copy() #upright OH in an fcc site
+        ase.build.add_adsorbate(self.OH,"O",1.2,"fcc")
+        ase.build.add_adsorbate(self.OH,"H",2.2,"fcc")
+        self.OplusH = self.slab.copy() #O and H in fcc sites 4.4 A apart
+        ase.build.add_adsorbate(self.OplusH,"O",1.2,"fcc")
+        ase.build.add_adsorbate(self.OplusH,"H",0.9,"fcc",offset=(1,1))
+
+    def test_atoms_to_atom_bond_mol(self):
+        mol = atoms_to_atom_bond_mol(self.OH)
+        self.assertEqual(len(mol.atoms),len(self.OH))
+        self.assertEqual([a.element.symbol for a in mol.atoms],self.OH.get_chemical_symbols())
+        self.assertTrue(all(bd.is_single() for bd in mol.get_all_edges()))
+        O = mol.atoms[self.nslab]
+        H = mol.atoms[self.nslab+1]
+        self.assertEqual(sorted(a.element.symbol for a in O.bonds.keys()),["Cu","Cu","Cu","H"])
+        self.assertEqual(list(H.bonds.keys()),[O])
+        #periodic images are bonded, a top layer atom without an adsorbate has 6 in plane and 3 subsurface neighbors
+        free_top = [i for i in self.top_layer if not mol.has_bond(mol.atoms[i],O)]
+        for i in free_top:
+            self.assertEqual(len(mol.atoms[i].bonds),9)
+
+    def test_get_atom_bond_slab_map_identity(self):
+        mol = atoms_to_atom_bond_mol(self.OH)
+        mol_slab_map = get_atom_bond_slab_map(mol,self.OH)
+        self.assertEqual(len(mol_slab_map),len(self.OH))
+        self.assertEqual(get_atom_bond_slab_map_cost(mol,self.OH,atoms_to_atom_bond_mol(self.OH),mol_slab_map)[:3],(0,0,0))
+
+    def test_get_atom_bond_slab_map_symmetry(self):
+        #the 2D graph can't distinguish the top and bottom layers, the fixed bottom layer should not be used
+        mol = atoms_to_atom_bond_mol(self.OH)
+        mol_slab_map = get_atom_bond_slab_map(mol,self.slab)
+        self.assertEqual(len(mol_slab_map),self.nslab)
+        O = self.nslab
+        surf_inds = [mol_slab_map[i] for i in get_atom_bond_mol_neighbors(mol)[O] if i in mol_slab_map]
+        self.assertEqual(len(surf_inds),3)
+        self.assertTrue(all(i in self.top_layer for i in surf_inds))
+
+    def test_get_atom_bond_slab_map_prefers_top(self):
+        #O in an fcc site on top and in the symmetry equivalent site on the bottom, the bottom O is shifted slightly toward
+        #where it would hop so the bottom has the shorter formed bond distance, the top O should still be the one that hops
+        n = self.nslab
+        slab_mol = atoms_to_atom_bond_mol(self.slab)
+        Otop = self.slab.copy()
+        ase.build.add_adsorbate(Otop,"O",1.2,"fcc")
+        top_nbrs = sorted(get_atom_bond_mol_neighbors(atoms_to_atom_bond_mol(Otop))[n])
+        zs = self.slab.positions[:,2]
+        top_layer = set(np.where(zs > zs.max()-0.1)[0])
+        bottom_layer = set(np.where(zs < zs.min()+0.1)[0])
+        flip = [aut for aut in get_atom_bond_automorphisms(slab_mol) if all(aut[i] in bottom_layer for i in top_layer)][0]
+        bottom_nbrs = sorted(flip[i] for i in top_nbrs)
+        p0 = self.slab.positions[bottom_nbrs[0]]
+        bottom_pos = (p0 + get_mic_vectors(self.slab,p0,self.slab.positions[bottom_nbrs])).mean(axis=0) - np.array([0.0,0.0,1.2])
+        start = Otop.copy()
+        start.extend(Atoms("O",positions=[bottom_pos]))
+        target = self.slab.copy() #top O hops to the neighboring hcp site
+        ase.build.add_adsorbate(target,"O",1.2,"hcp")
+        target.extend(Atoms("O",positions=[bottom_pos]))
+        mol = atoms_to_atom_bond_mol(target)
+        new_nbr = [j for j in get_atom_bond_mol_neighbors(mol)[n] if j not in top_nbrs][0]
+        v = get_mic_vectors(start,start.positions[n+1],[start.positions[flip[new_nbr]]])[0]
+        v[2] = 0.0
+        start.positions[n+1] += 0.3*v/np.linalg.norm(v)
+        start_mol = atoms_to_atom_bond_mol(start)
+        self.assertEqual(sorted(get_atom_bond_mol_neighbors(start_mol)[n+1]),bottom_nbrs)
+        mol_slab_map = get_atom_bond_slab_map(mol,start,start_mol)
+        start_nbrs = get_atom_bond_mol_neighbors(start_mol)
+        mol_nbrs = get_atom_bond_mol_neighbors(mol)
+        hopping = [m for m in (n,n+1) if sorted(mol_slab_map[j] for j in mol_nbrs[m]) != sorted(start_nbrs[mol_slab_map[m]])]
+        self.assertEqual([mol_slab_map[m] for m in hopping],[n])
+        self.assertGreater(start.positions[n,2],get_slab_mid_plane(start))
+
+    def test_get_added_atom_position_upper_side(self):
+        #three atoms of a hollow site with a downward away vector: placed below the plane unless upper_side
+        a = 2.55
+        atoms = Atoms("Cu3",positions=[[0.0,0.0,10.0],[a,0.0,10.0],[a/2,a*np.sqrt(3)/2,10.0]],cell=[20.0,20.0,20.0],pbc=False)
+        pos = get_added_atom_position(atoms,"O",[0,1,2],[2.0,2.0,2.0],away_vector=[0.0,0.0,-1.0])
+        self.assertLess(pos[2],10.0)
+        pos = get_added_atom_position(atoms,"O",[0,1,2],[2.0,2.0,2.0],away_vector=[0.0,0.0,-1.0],upper_side=True)
+        self.assertGreater(pos[2],10.0)
+        for i in range(3):
+            self.assertAlmostEqual(np.linalg.norm(pos-atoms.positions[i]),2.0,delta=0.01)
+
+    def test_get_atom_bond_3D_initial_guess_flags_below_slab(self):
+        #forcing an O to bond to bottom layer atoms (via mol_slab_map) should be flagged
+        n = self.nslab
+        zs = self.slab.positions[:,2]
+        bottom = sorted(np.where(zs < zs.min()+0.1)[0])[:1]
+        b = self.slab.positions[bottom[0]]
+        target = self.slab.copy()
+        target.extend(Atoms("O",positions=[b - np.array([0.0,0.0,1.8])]))
+        mol = atoms_to_atom_bond_mol(target)
+        self.assertEqual(sorted(get_atom_bond_mol_neighbors(mol)[n]),bottom)
+        with self.assertLogs(level="WARNING") as logs:
+            atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.slab,mol_slab_map={i:i for i in range(n)})
+        self.assertEqual(atoms.info["placed_below_slab"],[mol_to_atoms_map[n]])
+        self.assertTrue(any("below the slab" in m for m in logs.output))
+        #normal adsorption is not flagged
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(atoms_to_atom_bond_mol(self.OH),self.slab)
+        self.assertEqual(atoms.info["placed_below_slab"],[])
+
+    def test_get_atom_bond_3D_initial_guess_adsorption(self):
+        mol = atoms_to_atom_bond_mol(self.OH)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.slab)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        self.assertEqual(len(atoms),len(mol.atoms))
+        self.assertEqual(atoms.get_chemical_symbols()[:self.nslab],self.slab.get_chemical_symbols())
+        self.assertEqual(sorted(atoms.get_chemical_symbols()[self.nslab:]),["H","O"])
+        self.assertTrue(np.allclose(atoms.positions[:self.nslab],self.slab.positions))
+        self.assertEqual(atoms.constraints[0].get_indices().tolist(),list(range(9)))
+        self.assertEqual(len(atom_bond_potentials),4) #3 O-Cu, 1 O-H
+        self.assertEqual(len(atom_repulsion_potentials),0)
+        for p in atom_bond_potentials:
+            self.assertTrue(p["ind1"] >= self.nslab or p["ind2"] >= self.nslab)
+            self.assertAlmostEqual(atoms.get_distance(p["ind1"],p["ind2"],mic=True),p["deq"],delta=0.1)
+        Oind = mol_to_atoms_map[self.nslab]
+        self.assertGreater(atoms.positions[Oind,2],np.max(self.slab.positions[:,2]))
+        self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_get_atom_bond_3D_initial_guess_dissociation(self):
+        mol = atoms_to_atom_bond_mol(self.OplusH)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.OH)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        #the H is moved rather than removed and readded
+        self.assertEqual(len(atoms),len(self.OH))
+        Oind = mol_to_atoms_map[self.nslab]
+        Hind = mol_to_atoms_map[self.nslab+1]
+        self.assertEqual((Oind,Hind),(self.nslab,self.nslab+1))
+        self.assertTrue(np.allclose(atoms.positions[:self.nslab+1],self.OH.positions[:self.nslab+1]))
+        self.assertEqual(len(atom_bond_potentials),3)
+        for p in atom_bond_potentials:
+            self.assertEqual(sorted(atoms[[p["ind1"],p["ind2"]]].get_chemical_symbols()),["Cu","H"])
+            self.assertIn(Hind,(p["ind1"],p["ind2"]))
+        self.assertEqual(len(atom_repulsion_potentials),1)
+        p = atom_repulsion_potentials[0]
+        self.assertEqual(sorted((p["ind1"],p["ind2"])),[Oind,Hind])
+        self.assertAlmostEqual(p["dmin"],covalent_radii[8]+covalent_radii[1]+0.7)
+        #the nonbonded repulsion excludes exactly the bonds in mol and is not active in the initial guess
+        self.assertEqual(len(nonbonded_repulsion["bonded_pairs"]),len(mol.get_all_edges()))
+        self.assertNotIn(sorted([Oind,Hind]),nonbonded_repulsion["bonded_pairs"])
+        self.assertEqual(get_energy_forces_nonbonded_repulsion(atoms,**nonbonded_repulsion)[0],0.0)
+        #every bond kept from the slab gets a retention potential that is not active in the initial guess
+        retention = potentials["atom_retention_potentials"]
+        self.assertEqual(len(retention),len(mol.get_all_edges())-len(atom_bond_potentials))
+        self.assertEqual(get_energy_forces_atom_retention(atoms,retention)[0],0.0)
+        self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_get_atom_bond_3D_initial_guess_relocation(self):
+        #O hopping from an fcc site to the neighboring hcp site keeps 2 of its 3 Cu neighbors, so most of its bonds
+        #change and it should be repositioned at the hcp site rather than left for the potentials to move
+        Ofcc = self.slab.copy()
+        ase.build.add_adsorbate(Ofcc,"O",1.2,"fcc")
+        Ohcp = self.slab.copy()
+        ase.build.add_adsorbate(Ohcp,"O",1.2,"hcp")
+        mol = atoms_to_atom_bond_mol(Ohcp)
+        O = self.nslab
+        fcc_nbrs = get_atom_bond_mol_neighbors(atoms_to_atom_bond_mol(Ofcc))[O]
+        hcp_nbrs = get_atom_bond_mol_neighbors(mol)[O]
+        self.assertEqual(len(fcc_nbrs & hcp_nbrs),2)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,Ofcc)
+        self.assertEqual(len(atoms),self.nslab+1)
+        self.assertEqual(mol_to_atoms_map[O],O) #moved, not removed and readded
+        self.assertGreater(np.linalg.norm(atoms.positions[O]-Ofcc.positions[O]),1.0)
+        self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+        for p in potentials["atom_bond_potentials"]:
+            self.assertAlmostEqual(atoms.get_distance(p["ind1"],p["ind2"],mic=True),p["deq"],delta=0.05)
+
+    def test_get_neighbor_image_sets(self):
+        #two atoms on opposite sides of a periodic boundary can only both be bonded to using their nearby images
+        atoms = Atoms("Cu2",positions=[[0.2,1.0,1.0],[4.8,1.0,1.0]],cell=[5.0,5.0,10.0],pbc=[True,True,False])
+        sets = get_neighbor_image_sets(atoms,[0,1],[2.5,2.5])
+        self.assertTrue(any(np.allclose(ps[1],[-0.2,1.0,1.0]) for ps in sets))
+        pos = get_added_atom_position(atoms,"Cu",[0,1],[2.5,2.5])
+        for i in (0,1):
+            self.assertAlmostEqual(np.linalg.norm(get_mic_vectors(atoms,pos,[atoms.positions[i]])[0]),2.5,delta=0.01)
+
+    def test_get_atom_bond_3D_initial_guess_desorption(self):
+        mol = atoms_to_atom_bond_mol(self.slab)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.OH)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        self.assertEqual(len(atoms),self.nslab)
+        self.assertTrue(np.allclose(atoms.positions,self.slab.positions))
+        self.assertEqual(atom_bond_potentials,[])
+        self.assertEqual(atom_repulsion_potentials,[])
+
+    def test_get_atom_bond_3D_initial_guess_gas_fragment(self):
+        gas = self.slab.copy()
+        gas.extend(Atoms("H2",positions=[[0.0,0.0,20.0],[0.0,0.0,20.74]]))
+        mol = atoms_to_atom_bond_mol(gas)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.slab)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        self.assertEqual(len(atoms),self.nslab+2)
+        self.assertEqual(len(atom_bond_potentials),1)
+        self.assertTrue(np.all(atoms.positions[self.nslab:,2] > np.max(self.slab.positions[:,2])+2.0))
+        self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_optimize_atom_bond_3D_initial_guess(self):
+        OplusH_near = self.slab.copy() #O and H in neighboring fcc sites
+        ase.build.add_adsorbate(OplusH_near,"O",1.2,"fcc")
+        ase.build.add_adsorbate(OplusH_near,"H",0.9,"fcc",offset=(1,0))
+        mol = atoms_to_atom_bond_mol(OplusH_near)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.OH)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        #lift the H so the optimization has to reform its bonds to the surface
+        Hind = mol_to_atoms_map[self.nslab+1]
+        atoms.positions[Hind,2] += 1.0
+        init_positions = atoms.positions.copy()
+        self.assertNotEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+        opt,Espring = optimize_atom_bond_3D_initial_guess(atoms,potentials,software=EMT(),fmax=0.05,steps=500)
+        self.assertTrue(np.allclose(atoms.positions,init_positions)) #input not modified
+        self.assertTrue(np.allclose(opt.positions[:9],init_positions[:9])) #fixed bottom layer
+        self.assertGreaterEqual(Espring,0.0)
+        self.assertEqual(get_atom_bond_mismatches(opt,mol,mol_to_atoms_map),([],[]))
+
+    @unittest.skipUnless(os.environ.get("MACE_MH1_MODEL_PATH"),"set MACE_MH1_MODEL_PATH to the mace-mh-1.model file to run")
+    def test_optimize_atom_bond_3D_initial_guess_mace(self):
+        #O2 dissociation on Pt(111) with MACE MH-1
+        slab = ase.build.fcc111("Pt",(3,3,4),a=3.97,vacuum=10.0)
+        slab.set_constraint(FixAtoms(indices=list(range(18)))) #bottom two layers
+        nslab = len(slab)
+        O2 = slab.copy() #upright O2 in an fcc site
+        ase.build.add_adsorbate(O2,"O",1.2,"fcc")
+        ase.build.add_adsorbate(O2,"O",2.5,"fcc")
+        twoO = slab.copy() #O in neighboring fcc sites
+        ase.build.add_adsorbate(twoO,"O",1.2,"fcc")
+        ase.build.add_adsorbate(twoO,"O",1.2,"fcc",offset=(1,0))
+        mol = atoms_to_atom_bond_mol(twoO)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,O2)
+        atom_bond_potentials = potentials["atom_bond_potentials"]
+        atom_repulsion_potentials = potentials["atom_repulsion_potentials"]
+        nonbonded_repulsion = potentials["nonbonded_repulsion"]
+        self.assertEqual(len(atoms),nslab+2)
+        self.assertEqual(len(atom_repulsion_potentials),1) #O-O
+        software_kwargs = {"model_paths": os.environ["MACE_MH1_MODEL_PATH"], "device": "cpu", "default_dtype": "float64",
+                           "dispersion": True, "head": "oc20_usemppbe"}
+        opt,Espring = optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculator",
+                                                          software_kwargs=software_kwargs,fmax=0.05,steps=300)
+        self.assertLess(np.max(np.linalg.norm(opt.get_forces(),axis=1)),0.05)
+        self.assertEqual(get_atom_bond_mismatches(opt,mol,mol_to_atoms_map),([],[]))
+
+class AtomBondRoundTripTest(unittest.TestCase):
+    """
+    3D target -> 2D atom-bond Molecule -> initial guess from a different 3D start -> spring optimization -> free
+    relaxation should recover the target (same bonding, energy and positions)
+    """
+
+    def round_trip(self,target,start,calc,initial_map=None,fmax=0.02):
+        mol = atoms_to_atom_bond_mol(target)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,start,initial_map=initial_map)
+        opt,Espring = optimize_atom_bond_3D_initial_guess(atoms,potentials,software=calc,fmax=fmax,steps=500)
+        final = opt.copy()
+        final.set_constraint(opt.constraints)
+        final.calc = calc
+        BFGS(final,logfile=None).run(fmax=fmax,steps=500)
+        order = [mol_to_atoms_map[i] for i in range(len(target))]
+        dev = np.linalg.norm(get_mic_vectors(target,np.zeros(3),final.positions[order]-target.positions),axis=1)
+        return get_atom_bond_mismatches(final,mol,mol_to_atoms_map),final.get_potential_energy()-target.get_potential_energy(),dev.max()
+
+    def relax_emt(self,atoms):
+        atoms = atoms.copy()
+        atoms.set_constraint(FixAtoms(indices=list(range(9)))) #bottom layer
+        atoms.calc = EMT()
+        BFGS(atoms,logfile=None).run(fmax=0.02,steps=500)
+        return atoms
+
+    def adsorbed(self,*adsorbates):
+        atoms = ase.build.fcc111("Cu",(3,3,3),vacuum=10.0)
+        for sym,height,site in adsorbates:
+            ase.build.add_adsorbate(atoms,sym,height,site)
+        return atoms
+
+    def test_round_trip_adsorption(self):
+        start = self.relax_emt(self.adsorbed())
+        target = self.relax_emt(self.adsorbed(("O",1.2,"fcc"),("H",2.2,"fcc")))
+        mismatches,dE,max_dev = self.round_trip(target,start,EMT())
+        self.assertEqual(mismatches,([],[]))
+        self.assertAlmostEqual(dE,0.0,delta=0.01)
+        self.assertLess(max_dev,0.1)
+
+    def test_round_trip_site_hop(self):
+        #O moving to the neighboring hollow changes 2 of its 3 bonds so it is repositioned in the initial guess
+        start = self.relax_emt(self.adsorbed(("O",1.2,"fcc")))
+        target = self.relax_emt(self.adsorbed(("O",1.2,"hcp")))
+        mismatches,dE,max_dev = self.round_trip(target,start,EMT())
+        self.assertEqual(mismatches,([],[]))
+        self.assertAlmostEqual(dE,0.0,delta=0.01)
+        self.assertLess(max_dev,0.1)
+
+    def test_round_trip_adatom_hop_pinned(self):
+        #a metal adatom changes the metal framework, pinning the unchanged fixed layer gives the right mapping
+        start = self.relax_emt(self.adsorbed(("Cu",2.0,"fcc")))
+        target = self.relax_emt(self.adsorbed(("Cu",2.0,"hcp")))
+        mismatches,dE,max_dev = self.round_trip(target,start,EMT(),initial_map={i:i for i in range(9)})
+        self.assertEqual(mismatches,([],[]))
+        self.assertAlmostEqual(dE,0.0,delta=0.01)
+        self.assertLess(max_dev,0.1)
+
+    def test_round_trip_adatom_hop_unpinned(self):
+        #on a single metal slab the metal framework changes, the frameworks match with the adatom left out
+        #(the full graph incomplete isomorphism alone finds a scrambled mapping here)
+        start = self.relax_emt(self.adsorbed(("Cu",2.0,"fcc")))
+        target = self.relax_emt(self.adsorbed(("Cu",2.0,"hcp")))
+        mismatches,dE,max_dev = self.round_trip(target,start,EMT())
+        self.assertEqual(mismatches,([],[]))
+        self.assertAlmostEqual(dE,0.0,delta=0.01)
+        self.assertLess(max_dev,0.1)
+
+    def test_round_trip_adatom_adsorption_and_removal(self):
+        #metal frameworks differing by one added or removed metal atom
+        slab = self.relax_emt(self.adsorbed())
+        adatom = self.relax_emt(self.adsorbed(("Cu",2.0,"fcc")))
+        for name,target,start in [("adsorption",adatom,slab),("removal",slab,adatom)]:
+            with self.subTest(name):
+                mismatches,dE,max_dev = self.round_trip(target,start,EMT())
+                self.assertEqual(mismatches,([],[]))
+                self.assertAlmostEqual(dE,0.0,delta=0.01)
+                self.assertLess(max_dev,0.1)
+
+    def test_get_atom_bond_framework_maps_one_atom_moved(self):
+        #Pt35 moving on Pt(211): the frameworks only match with Pt35 left out of both, the unpinned mapping
+        #should then be at least as good as the one with the fixed layers pinned
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),"testing_data","Pt211_Pt_diffusion")
+        mol = atoms_to_atom_bond_mol(read(os.path.join(path,"Pt35_diffused_to_O.xyz")))
+        for start_file in ["O_step_edge.xyz","slab.xyz"]:
+            with self.subTest(start=start_file):
+                start = read(os.path.join(path,start_file))
+                start_mol = atoms_to_atom_bond_mol(start)
+                framework_maps = get_atom_bond_framework_maps(mol,start_mol)
+                self.assertGreater(len(framework_maps),0)
+                self.assertTrue(all(35 not in fm and len(fm) == 35 for fm in framework_maps))
+                unpinned = get_atom_bond_slab_map(mol,start,start_mol)
+                pinned = get_atom_bond_slab_map(mol,start,start_mol,initial_map={i:i for i in range(18)})
+                self.assertLessEqual(get_atom_bond_slab_map_cost(mol,start,start_mol,unpinned),
+                                     get_atom_bond_slab_map_cost(mol,start,start_mol,pinned))
+
+    @unittest.skipUnless(os.environ.get("MACE_MH1_MODEL_PATH"),"set MACE_MH1_MODEL_PATH to the mace-mh-1.model file to run")
+    def test_round_trip_Pt211_Pt_diffusion_mace(self):
+        #a step edge Pt atom (35) diffusing to bond an O at the step edge of Pt(211), MACE MH-1 minima,
+        #rebuilt both from the O adsorbed structure and from the clean slab without pins
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),"testing_data","Pt211_Pt_diffusion")
+        target = read(os.path.join(path,"Pt35_diffused_to_O.xyz"))
+        calc = to_ase_software("MACECalculator",{"model_paths": os.environ["MACE_MH1_MODEL_PATH"], "device": "cpu",
+                                                 "default_dtype": "float64", "dispersion": True, "head": "oc20_usemppbe"})
+        for start_file in ["O_step_edge.xyz","slab.xyz"]:
+            with self.subTest(start=start_file):
+                #without pins the mapping can be a symmetry equivalent copy, so only bonding and energy are compared
+                start = read(os.path.join(path,start_file))
+                mismatches,dE,max_dev = self.round_trip(target,start,calc,fmax=0.05)
+                self.assertEqual(mismatches,([],[]))
+                self.assertAlmostEqual(dE,0.0,delta=0.01)
+        with self.subTest(start="O_step_edge.xyz pinned"):
+            #with the fixed layers pinned the mapping is the identity, so positions are compared too
+            start = read(os.path.join(path,"O_step_edge.xyz"))
+            mismatches,dE,max_dev = self.round_trip(target,start,calc,initial_map={i:i for i in range(18)},fmax=0.05)
+            self.assertEqual(mismatches,([],[]))
+            self.assertAlmostEqual(dE,0.0,delta=0.01)
+            self.assertLess(max_dev,0.25)
 
 if __name__ == '__main__':
     unittest.main()
