@@ -5,7 +5,9 @@ from ase.atoms import Atoms
 from ase.units import Hartree, Bohr
 from ase.geometry import get_distances
 from ase.calculators import calculator
-from ase.data import reference_states,chemical_symbols
+from ase.data import reference_states,chemical_symbols,covalent_radii
+from ase.neighborlist import neighbor_list
+from ase.geometry import find_mic
 from ase.build import bulk
 from ase.constraints import *
 from ase.calculators.mixing import SumCalculator
@@ -68,6 +70,104 @@ def get_energy_forces_site_bond(atoms,ind,site_pos,k,deq):
     energy = k*(d-deq)**2
     return energy,k*forces
 
+
+def get_energy_forces_pair_springs(atoms,ind1,ind2,k,d0,side="both",D=None,d=None):
+    """
+    harmonic springs k*(d-d0)**2 between each pair of atoms ind1[n]-ind2[n] (k and d0 can be scalars or per pair)
+    side "both" acts at any distance, "below" only when the atoms are closer than d0 (pushing them apart)
+    and "above" only when they are farther apart than d0 (pulling them together)
+    D, d are the minimum image vectors from ind1 to ind2 and their lengths, computed if not given
+    """
+    forces = np.zeros(atoms.positions.shape)
+    i = np.asarray(ind1,dtype=int)
+    j = np.asarray(ind2,dtype=int)
+    if len(i) == 0:
+        return 0.0,forces
+    k = np.broadcast_to(np.asarray(k,dtype=float),i.shape)
+    d0 = np.broadcast_to(np.asarray(d0,dtype=float),i.shape)
+    if D is None:
+        D,d = find_mic(atoms.positions[j]-atoms.positions[i],atoms.cell,atoms.pbc)
+    mask = d > 0.0
+    if side == "below":
+        mask &= d < d0
+    elif side == "above":
+        mask &= d > d0
+    i,j,k,d0,D,d = i[mask],j[mask],k[mask],d0[mask],D[mask],d[mask]
+    energy = np.sum(k*(d-d0)**2)
+    f = (2.0*k*(d-d0)/d)[:,None]*D #force on i, D points from i to j
+    np.add.at(forces,i,f)
+    np.add.at(forces,j,-f)
+    return float(energy),forces
+
+def get_energy_forces_pair_spring_list(atoms,potentials,d0_key,side):
+    """
+    get_energy_forces_pair_springs for a list of dicts with ind1, ind2, k and the distance under d0_key
+    """
+    return get_energy_forces_pair_springs(atoms,[p["ind1"] for p in potentials],[p["ind2"] for p in potentials],
+                                          [p["k"] for p in potentials],[p[d0_key] for p in potentials],side=side)
+
+def get_energy_forces_atom_repulsion(atoms,ind1,ind2,k,dmin):
+    """
+    one sided harmonic potential k*(d-dmin)**2 that only acts when the atoms are closer than dmin
+    used to push apart atoms whose bond should be broken
+    """
+    return get_energy_forces_pair_springs(atoms,[ind1],[ind2],k,dmin,side="below")
+
+def get_energy_forces_atom_retention(atoms,atom_retention_potentials):
+    """
+    one sided harmonic potentials k*(d-dmax)**2 that only act when the atoms are farther apart than dmax
+    used to keep bonds that should be retained from breaking, takes a list of dicts with ind1,ind2,k,dmax
+    """
+    return get_energy_forces_pair_spring_list(atoms,atom_retention_potentials,"dmax","above")
+
+def get_energy_forces_nonbonded_repulsion(atoms,k,bonded_pairs=[],repulsion_factor=1.0,repulsion_skin=0.7):
+    """
+    weak one sided harmonic potential k*(d-dmin)**2 between every pair of atoms not in bonded_pairs
+    that are closer than dmin = repulsion_factor*(sum of covalent radii) + repulsion_skin
+    beyond dmin it does not apply, used to keep atoms that should not be bonded from bonding
+    """
+    radii = covalent_radii[atoms.numbers]
+    i,j,d,D = neighbor_list("ijdD",atoms,repulsion_factor*2.0*np.max(radii) + repulsion_skin)
+    n = len(atoms)
+    bonded_keys = np.array([min(a,b)*n+max(a,b) for a,b in bonded_pairs],dtype=int)
+    mask = (i < j) & ~np.isin(i*n+j,bonded_keys)
+    i,j,d,D = i[mask],j[mask],d[mask],D[mask]
+    return get_energy_forces_pair_springs(atoms,i,j,k,repulsion_factor*(radii[i]+radii[j]) + repulsion_skin,side="below",D=D,d=d)
+
+def get_energy_forces_springs(atoms,atom_bond_potentials=[],atom_repulsion_potentials=[],atom_retention_potentials=[],
+                              nonbonded_repulsion=None):
+    """
+    total energy and forces from harmonic atom-atom bond potentials (dicts with ind1,ind2,k,deq),
+    one sided atom-atom repulsion potentials (dicts with ind1,ind2,k,dmin),
+    one sided atom-atom retention potentials (dicts with ind1,ind2,k,dmax)
+    and the nonbonded repulsion (dict of keyword arguments to get_energy_forces_nonbonded_repulsion)
+    """
+    terms = [get_energy_forces_pair_spring_list(atoms,atom_bond_potentials,"deq","both"),
+             get_energy_forces_pair_spring_list(atoms,atom_repulsion_potentials,"dmin","below"),
+             get_energy_forces_pair_spring_list(atoms,atom_retention_potentials,"dmax","above")]
+    if nonbonded_repulsion:
+        terms.append(get_energy_forces_nonbonded_repulsion(atoms,**nonbonded_repulsion))
+    return sum(E for E,F in terms),sum(F for E,F in terms)
+
+class SpringCalculator(calculator.Calculator):
+    """
+    ASE calculator for just the harmonic bond, repulsion and retention potentials (the keyword arguments of
+    get_energy_forces_springs) meant to be summed with a physical calculator (ex: an MLIP) using SumCalculator
+    """
+    implemented_properties = ["energy","free_energy","forces"]
+
+    def __init__(self,atom_bond_potentials=[],atom_repulsion_potentials=[],atom_retention_potentials=[],
+                 nonbonded_repulsion=None,**kwargs):
+        calculator.Calculator.__init__(self,**kwargs)
+        self.potentials = {"atom_bond_potentials":atom_bond_potentials,"atom_repulsion_potentials":atom_repulsion_potentials,
+                           "atom_retention_potentials":atom_retention_potentials,"nonbonded_repulsion":nonbonded_repulsion}
+
+    def calculate(self, atoms=None, properties=None, system_changes=calculator.all_changes):
+        calculator.Calculator.calculate(self,atoms,properties,system_changes)
+        energy,forces = get_energy_forces_springs(self.atoms,**self.potentials)
+        self.results["energy"] = energy
+        self.results["free_energy"] = energy
+        self.results["forces"] = forces
 
 def run_harmonically_forced(atoms,atom_bond_potentials,site_bond_potentials,nslab,
         molecule_to_atom_maps=None,ase_to_mol_num=None,harm_f_software="TBLite",
