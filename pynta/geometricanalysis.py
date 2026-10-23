@@ -2740,13 +2740,17 @@ def get_fragment_seed_position(atoms,sym,height=3.0,clash_factor=0.9,ngrid=5):
 def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_slab_map=None,use_symmetry=True,bond_lengths=None,
                                    k_bond=100.0,k_repulsion=100.0,k_retention=10.0,k_nonbonded=1.0,repulsion_factor=1.0,
                                    repulsion_skin=0.7,retention_factor=1.0,retention_skin=0.4,
-                                   clash_factor=0.9,relocate=True,move_change_fraction=0.5,surface=None):
+                                   clash_factor=0.9,relocate=True,move_change_fraction=0.5,surface=None,max_guess_candidates=6):
     """
     Generate an unoptimized 3D initial guess and spring potentials for converting slab into the 2D atom-bond
     Molecule mol. The slab is copied, slab atoms not mapped to mol atoms (see get_atom_bond_slab_map) are removed
     and mol atoms not mapped to slab atoms are added at positions estimated from the atoms they are bonded to.
     Mapped atoms that change most of their slab bonds are similarly repositioned (see relocate).
     The output atoms keep the slab atom order with added atoms appended at the end.
+    The mapping needing the fewest bond changes cannot always be realized in 3D and mappings with the same bond
+    changes can still move different atoms, so the initial guess is built for up to max_guess_candidates of the best
+    mappings that tie on the atom count, fixed atom and below slab terms of get_atom_bond_slab_map_cost (skipping
+    symmetry equivalent ones with identical costs) and the one whose bonding matches mol best is returned.
 
     Args:
         mol: 2D atom-bond Molecule of the target configuration
@@ -2775,6 +2779,7 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
             by the potentials
         move_change_fraction: see relocate, atoms expected to move are also not used to place other atoms until
             they have been repositioned
+        max_guess_candidates: number of distinct mappings to build initial guesses for, see above
         surface: if True slab is treated as a surface with its top on the +z side, added and repositioned atoms are kept
             on the upper side of the atoms they bond to and any that still end up below the slab mid-plane are flagged
             with a warning and listed in atoms.info["placed_below_slab"], None (default) treats slab as a surface if it
@@ -2797,7 +2802,26 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
     if slab_mol is None:
         slab_mol = atoms_to_atom_bond_mol(slab)
     if mol_slab_map is None:
-        mol_slab_map = get_atom_bond_slab_map(mol,slab,slab_mol=slab_mol,initial_map=initial_map,use_symmetry=use_symmetry)
+        candidates = get_atom_bond_slab_map(mol,slab,slab_mol=slab_mol,initial_map=initial_map,use_symmetry=use_symmetry,return_all=True)
+        costs = [get_atom_bond_slab_map_cost(mol,slab,slab_mol,cand) for cand in candidates]
+        tied = []
+        for cand,cost in zip(candidates,costs):
+            if cost[:3] == costs[0][:3] and all(cost != c for _,c in tied) and len(tied) < max_guess_candidates:
+                tied.append((cand,cost))
+        kwargs = dict(slab_mol=slab_mol,use_symmetry=use_symmetry,bond_lengths=bond_lengths,k_bond=k_bond,k_repulsion=k_repulsion,
+                      k_retention=k_retention,k_nonbonded=k_nonbonded,repulsion_factor=repulsion_factor,repulsion_skin=repulsion_skin,
+                      retention_factor=retention_factor,retention_skin=retention_skin,clash_factor=clash_factor,relocate=relocate,
+                      move_change_fraction=move_change_fraction,surface=surface)
+        if len(tied) == 1:
+            mol_slab_map = tied[0][0]
+        else:
+            best = None
+            for cand,cost in tied:
+                guess = get_atom_bond_3D_initial_guess(mol,slab,mol_slab_map=cand,**kwargs)
+                nmismatch = sum(len(m) for m in get_atom_bond_mismatches(guess[0],mol,guess[2]))
+                if best is None or (nmismatch,cost) < best[0]:
+                    best = ((nmismatch,cost),guess)
+            return best[1]
 
     lengths = get_atom_bond_lengths(slab,slab_mol)
     if bond_lengths:
