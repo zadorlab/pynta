@@ -16,6 +16,7 @@ from acat.utilities import (custom_warning,
 from pynta.utils import get_unique_sym_struct_index_clusters, get_unique_sym, get_unique_sym_structs, get_unique_sym_struct_indices, get_occupied_sites, sites_match
 from pynta.calculator import run_harmonically_forced
 from rdkit import Chem
+from rdkit.Chem import AllChem
 from copy import deepcopy
 import numpy as np
 import random
@@ -56,7 +57,7 @@ def get_conformer(desorbed):
             raise e
 
     indmap = {i:rdmap[a] for i,a in enumerate(desorbed.atoms)}
-    Chem.AllChem.EmbedMultipleConfs(rdmol,numConfs=1,randomSeed=1)
+    AllChem.EmbedMultipleConfs(rdmol,numConfs=1,randomSeed=1)
     conf = rdmol.GetConformer()
     pos = conf.GetPositions()
     syms = [a.GetSymbol() for a in rdmol.GetAtoms()]
