@@ -884,5 +884,67 @@ class AtomBondRoundTripTest(unittest.TestCase):
             self.assertAlmostEqual(dE,0.0,delta=0.01)
             self.assertLess(max_dev,0.25)
 
+    def test_restructured_initial_guesses(self):
+        #cases from the benchmark in benchmarks/atom_bond_restructuring that used to give wrong initial guesses:
+        #a vacancy-adatom pair on Co(0001) (the mapping preferred moving a different atom by height alone) and
+        #a Pt adatom carrying O on Pt(211) (the adatom was placed bonded to a spread out set of periodic images)
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),"testing_data")
+        cases = [("restructuring/Co0001_O_vacancy_adatom.xyz","restructuring/Co0001_O_base.xyz"),
+                 ("restructuring/Pt211_O_adatom_carrying_O.xyz","Pt211_Pt_diffusion/O_step_edge.xyz")]
+        for target_file,base_file in cases:
+            with self.subTest(target=target_file):
+                target = read(os.path.join(path,target_file))
+                mol = atoms_to_atom_bond_mol(target)
+                atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,read(os.path.join(path,base_file)))
+                self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_multi_atom_initial_guesses(self):
+        #restructurings changing two or three metal atoms (from benchmarks/atom_bond_restructuring_2): an adatom dimer on
+        #Pt(111) where the mapping needing the fewest bond changes cannot be realized in 3D, two step atoms detaching on
+        #Pd(211) onto the lower terrace, and a missing row on Ag(110) (three atoms removed, slow without the framework match)
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),"testing_data","restructuring")
+        cases = [("Pt111_O_adatom_dimer.xyz","Pt111_O_base.xyz",2),("Pd211_C_step_atoms_detached.xyz","Pd211_C_base.xyz",2),
+                 ("Ag110_O_missing_row.xyz","Ag110_O_base.xyz",3)]
+        for target_file,base_file,nchanged in cases:
+            with self.subTest(target=target_file):
+                target = read(os.path.join(path,target_file)); base = read(os.path.join(path,base_file))
+                mol = atoms_to_atom_bond_mol(target); base_mol = atoms_to_atom_bond_mol(base)
+                framework_maps = get_atom_bond_framework_maps(mol,base_mol)
+                self.assertGreater(len(framework_maps),0)
+                nmetal = min(len([a for a in t if a.symbol not in nonmetal_symbols]) for t in (target,base))
+                self.assertEqual(len(framework_maps[0]),nmetal-(nchanged if len(target) == len(base) else 0))
+                atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,base)
+                self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_get_guard_rail_potentials(self):
+        atoms = Atoms("Cu3",positions=[[0.0,0.0,0.0],[2.5,0.0,0.0],[6.0,0.0,0.0]],cell=[20.0,20.0,20.0])
+        potentials = {"atom_bond_potentials":[{"ind1":0,"ind2":1,"k":100.0,"deq":2.6},{"ind1":1,"ind2":2,"k":100.0,"deq":2.6}],
+                      "atom_repulsion_potentials":[{"ind1":0,"ind2":2,"k":100.0,"dmin":3.34}],"atom_retention_potentials":[],
+                      "nonbonded_repulsion":{"k":1.0,"bonded_pairs":[[0,1],[1,2]]}}
+        dmax = 2*covalent_radii[29]+0.4
+        guard = get_guard_rail_potentials(atoms,potentials)
+        self.assertEqual(guard["atom_bond_potentials"],[])
+        self.assertEqual([(p["ind1"],p["ind2"]) for p in guard["atom_retention_potentials"]],[(0,1),(1,2)])
+        self.assertTrue(all(abs(p["dmax"]-dmax) < 1e-12 for p in guard["atom_retention_potentials"]))
+        self.assertEqual(guard["atom_repulsion_potentials"],potentials["atom_repulsion_potentials"])
+        #only the bond already within bonding distance (0-1 at 2.5 A) becomes a guard rail, 1-2 (3.5 A) is still pulled
+        partial = get_guard_rail_potentials(atoms,potentials,only_formed=True)
+        self.assertEqual([(p["ind1"],p["ind2"]) for p in partial["atom_bond_potentials"]],[(1,2)])
+        self.assertEqual([(p["ind1"],p["ind2"]) for p in partial["atom_retention_potentials"]],[(0,1)])
+        self.assertEqual(len(potentials["atom_bond_potentials"]),2) #input not modified
+
+    @unittest.skipUnless(os.environ.get("MACE_MH1_MODEL_PATH"),"set MACE_MH1_MODEL_PATH to the mace-mh-1.model file to run")
+    def test_round_trip_shallow_minimum_mace(self):
+        #a Ni adatom next to CO on Ni(111): the initial guess is already close to this shallow MACE-MH-1 minimum, pulling
+        #the new bonds to their estimated lengths used to push it out so the free relaxation let the CO hop away
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),"testing_data","restructuring")
+        target = read(os.path.join(path,"Ni111_CO_adatom.xyz"))
+        start = read(os.path.join(path,"Ni111_CO_base.xyz"))
+        calc = to_ase_software("MACECalculator",{"model_paths": os.environ["MACE_MH1_MODEL_PATH"], "device": "cpu",
+                                                 "default_dtype": "float64", "dispersion": True, "head": "oc20_usemppbe"})
+        mismatches,dE,max_dev = self.round_trip(target,start,calc,fmax=0.05)
+        self.assertEqual(mismatches,([],[]))
+        self.assertAlmostEqual(dE,0.0,delta=0.01)
+
 if __name__ == '__main__':
     unittest.main()
