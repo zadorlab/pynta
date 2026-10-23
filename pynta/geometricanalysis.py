@@ -2694,3 +2694,210 @@ def get_fragment_seed_position(atoms,sym,height=3.0,clash_factor=0.9,ngrid=5):
     fracs = fracs[np.argsort(np.linalg.norm(fracs-0.5,axis=1))]
     positions = [np.append((f[0]*atoms.cell[0] + f[1]*atoms.cell[1])[:2],z) for f in fracs]
     return pick_position(atoms,sym,positions,clash_factor=clash_factor)
+
+def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_slab_map=None,use_symmetry=True,bond_lengths=None,
+                                   k_bond=100.0,k_repulsion=100.0,k_retention=10.0,k_nonbonded=1.0,repulsion_factor=1.0,
+                                   repulsion_skin=0.7,retention_factor=1.0,retention_skin=0.4,
+                                   clash_factor=0.9,relocate=True,move_change_fraction=0.5,surface=None):
+    """
+    Generate an unoptimized 3D initial guess and spring potentials for converting slab into the 2D atom-bond
+    Molecule mol. The slab is copied, slab atoms not mapped to mol atoms (see get_atom_bond_slab_map) are removed
+    and mol atoms not mapped to slab atoms are added at positions estimated from the atoms they are bonded to.
+    Mapped atoms that change most of their slab bonds are similarly repositioned (see relocate).
+    The output atoms keep the slab atom order with added atoms appended at the end.
+
+    Args:
+        mol: 2D atom-bond Molecule of the target configuration
+        slab: 3D ase Atoms object to start from
+        slab_mol: atom-bond Molecule for slab, generated with atoms_to_atom_bond_mol if not provided
+        initial_map: dictionary mapping mol atom indices to slab atom indices that must be mapped
+        mol_slab_map: full mapping from mol atom indices to slab atom indices, skips the isomorphism search
+        use_symmetry: see get_atom_bond_slab_map
+        bond_lengths: dictionary mapping sorted element symbol tuples to equilibrium bond lengths,
+            pairs not included use the average from the slab and then the sum of the covalent radii
+        k_bond: force constant of the harmonic bond potentials (eV/Angstrom^2)
+        k_repulsion: force constant of the repulsion potentials (eV/Angstrom^2)
+        k_retention: force constant of the retention potentials on bonds in both the slab and mol (eV/Angstrom^2)
+        k_nonbonded: force constant of the weak repulsion between all atoms not bonded in mol (eV/Angstrom^2)
+        repulsion_factor, repulsion_skin: atoms whose bond must be broken are pushed apart while closer
+            than repulsion_factor*(sum of covalent radii) + repulsion_skin, ase's Analysis considers atoms
+            bonded within the sum of the covalent radii + 0.6 so the defaults push them just past that,
+            the same distance is used for the weak nonbonded repulsion
+        retention_factor, retention_skin: bonds in both the slab and mol are pulled back together once they stretch
+            beyond retention_factor*(sum of covalent radii) + retention_skin, the default acts before ase's Analysis
+            would consider the bond broken (sum of the covalent radii + 0.6), but does not distort normal bond lengths
+        clash_factor: added atoms are kept further than clash_factor*(sum of covalent radii) from other atoms when possible
+        relocate: if True mapped atoms (other than fixed atoms) expected to move, those changing at least
+            move_change_fraction of their slab bonds (including all atoms keeping none of them), are repositioned
+            next to the atoms they bond to in mol in the same way as added atoms, rather than being pulled there
+            by the potentials
+        move_change_fraction: see relocate, atoms expected to move are also not used to place other atoms until
+            they have been repositioned
+        surface: if True slab is treated as a surface with its top on the +z side, added and repositioned atoms are kept
+            on the upper side of the atoms they bond to and any that still end up below the slab mid-plane are flagged
+            with a warning and listed in atoms.info["placed_below_slab"], None (default) treats slab as a surface if it
+            contains metal atoms
+
+    Returns:
+        atoms: ase Atoms object with the initial 3D guess
+        potentials: JSON serializable dictionary of keyword arguments for SpringCalculator/optimize_atom_bond_3D_initial_guess
+            atom_bond_potentials: list of dictionaries (ind1,ind2,k,deq) of harmonic potentials pulling together
+                bonds in mol missing in the slab
+            atom_repulsion_potentials: list of dictionaries (ind1,ind2,k,dmin) of one sided harmonic potentials
+                pushing apart bonds in the slab missing in mol
+            atom_retention_potentials: list of dictionaries (ind1,ind2,k,dmax) of one sided harmonic potentials
+                keeping bonds in both the slab and mol from breaking (ex: when a neighbor is pulled by a bond potential)
+            nonbonded_repulsion: dictionary of keyword arguments for get_energy_forces_nonbonded_repulsion, a weak
+                one sided harmonic potential keeping every pair of atoms not bonded in mol from coming within bonding
+                distance, it does not apply beyond that distance
+        mol_to_atoms_map: dictionary mapping mol atom indices to atoms indices
+    """
+    if slab_mol is None:
+        slab_mol = atoms_to_atom_bond_mol(slab)
+    if mol_slab_map is None:
+        mol_slab_map = get_atom_bond_slab_map(mol,slab,slab_mol=slab_mol,initial_map=initial_map,use_symmetry=use_symmetry)
+
+    lengths = get_atom_bond_lengths(slab,slab_mol)
+    if bond_lengths:
+        lengths.update(bond_lengths)
+
+    keep = sorted(mol_slab_map.values())
+    slab_to_atoms_map = {s:i for i,s in enumerate(keep)}
+    atoms = slab[keep]
+    mol_to_atoms_map = {m:slab_to_atoms_map[s] for m,s in mol_slab_map.items()}
+
+    mol_syms = [a.element.symbol for a in mol.atoms]
+    mol_neighbors = get_atom_bond_mol_neighbors(mol)
+    mol_bonds = get_atom_bond_mol_bonds(mol)
+    _,kept,broken = get_atom_bond_changes(mol,slab_mol,mol_slab_map)
+
+    #mapped atoms (other than fixed atoms) that change most of their slab bonds (counting bonds to removed atoms)
+    #are expected to move, so they are repositioned like added atoms rather than being dragged across the surface
+    #by the potentials and they are not used as anchors for placing other atoms until they have been
+    slab_neighbors = get_atom_bond_mol_neighbors(slab_mol)
+    fixed = get_fixed_atom_indices(slab)
+    moving = set()
+    for i,s in mol_slab_map.items():
+        mapped_slab_nbrs = {mol_slab_map[j] for j in mol_neighbors[i] if j in mol_slab_map}
+        change_fraction = len(mapped_slab_nbrs ^ slab_neighbors[s])/max(len(slab_neighbors[s]),1)
+        if mol_neighbors[i] and s not in fixed and change_fraction >= move_change_fraction:
+            moving.add(i)
+    placed = set(mol_to_atoms_map.keys()) - (moving if relocate else set())
+    relocated = set()
+
+    if surface is None:
+        surface = get_slab_mid_plane(slab) is not None
+    to_place = [i for i in range(len(mol.atoms)) if i not in placed]
+
+    #add missing atoms, those with the most already placed neighbors first
+    while len(placed) < len(mol.atoms):
+        unplaced = [i for i in range(len(mol.atoms)) if i not in placed]
+        nplaced = [len([j for j in mol_neighbors[i] if j in placed]) for i in unplaced]
+        if max(nplaced) == 0:
+            i = max(unplaced,key=lambda x: len(mol_neighbors[x]))
+            if i in mol_to_atoms_map: #fragment that keeps its bonds, but has none to any other atoms leave it in place
+                placed.add(i)
+                continue
+            pos = get_fragment_seed_position(atoms,mol_syms[i],clash_factor=clash_factor)
+        else:
+            i = unplaced[int(np.argmax(nplaced))]
+            nbrs = [j for j in mol_neighbors[i] if j in placed]
+            anchors = [j for j in nbrs if j not in moving or j in relocated]
+            if anchors:
+                nbrs = anchors
+            ninds = [mol_to_atoms_map[j] for j in nbrs]
+            deqs = [estimate_bond_length(mol_syms[i],mol_syms[j],lengths) for j in nbrs]
+            #point away from the atoms already bonded to the neighbors
+            away_vector = np.zeros(3)
+            for j in nbrs:
+                others = [mol_to_atoms_map[x] for x in mol_neighbors[j] if x != i and x in placed]
+                if others:
+                    vecs = -get_mic_vectors(atoms,atoms.positions[mol_to_atoms_map[j]],atoms.positions[others])
+                    away_vector += (vecs/np.linalg.norm(vecs,axis=1)[:,None]).sum(axis=0)
+            #mapped atoms still waiting to be repositioned (including this one) do not count as clashes
+            ignore_inds = ninds + [mol_to_atoms_map[j] for j in unplaced if j in mol_to_atoms_map]
+            pos = get_added_atom_position(atoms,mol_syms[i],ninds,deqs,away_vector=away_vector,clash_factor=clash_factor,
+                                          ignore_inds=ignore_inds,upper_side=surface)
+        if i in mol_to_atoms_map:
+            atoms.positions[mol_to_atoms_map[i]] = pos
+            relocated.add(i)
+        else:
+            atoms.extend(Atoms(mol_syms[i],positions=[pos]))
+            mol_to_atoms_map[i] = len(atoms)-1
+        placed.add(i)
+
+    if surface:
+        mid = get_slab_mid_plane(slab)
+        below = sorted(int(mol_to_atoms_map[i]) for i in to_place if atoms.positions[mol_to_atoms_map[i],2] < mid)
+        atoms.info["placed_below_slab"] = below
+        if below:
+            logging.warning("added or repositioned atoms {} were placed below the slab mid-plane (z = {:.2f})".format(below,mid))
+
+    def radii_sum(i,j):
+        return covalent_radii[atomic_numbers[mol_syms[i]]] + covalent_radii[atomic_numbers[mol_syms[j]]]
+    def pair(i,j):
+        return {"ind1":int(mol_to_atoms_map[i]),"ind2":int(mol_to_atoms_map[j])}
+    #every bond of mol not already in the slab (including bonds to added atoms) is pulled to its estimated length
+    atom_bond_potentials = [dict(pair(i,j),k=k_bond,deq=float(estimate_bond_length(mol_syms[i],mol_syms[j],lengths)))
+                            for i,j in sorted(mol_bonds - kept)]
+    atom_retention_potentials = [dict(pair(i,j),k=k_retention,dmax=float(retention_factor*radii_sum(i,j) + retention_skin))
+                                 for i,j in sorted(kept)]
+    atom_repulsion_potentials = [dict(pair(i,j),k=k_repulsion,dmin=float(repulsion_factor*radii_sum(i,j) + repulsion_skin))
+                                 for i,j in sorted(broken)]
+
+    nonbonded_repulsion = {"k":k_nonbonded,"repulsion_factor":repulsion_factor,"repulsion_skin":repulsion_skin,
+                           "bonded_pairs":[sorted([int(mol_to_atoms_map[i]),int(mol_to_atoms_map[j])]) for i,j in sorted(mol_bonds)]}
+
+    potentials = {"atom_bond_potentials":atom_bond_potentials,"atom_repulsion_potentials":atom_repulsion_potentials,
+                  "atom_retention_potentials":atom_retention_potentials,"nonbonded_repulsion":nonbonded_repulsion}
+
+    return atoms,potentials,mol_to_atoms_map
+
+def optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculator",
+                                        software_kwargs=None,constraints=None,opt_method="BFGS",fmax=0.05,steps=500,
+                                        trajectory=None):
+    """
+    Optimize an initial guess from get_atom_bond_3D_initial_guess with a (machine learning) interatomic potential
+    plus the spring potentials. Kept separate from get_atom_bond_3D_initial_guess so the optimizations can be run
+    separately (ex: in their own jobs).
+
+    Args:
+        atoms: ase Atoms object to optimize (not modified)
+        potentials: dictionary of the potentials from get_atom_bond_3D_initial_guess (keyword arguments for SpringCalculator),
+            entries can be removed to skip those potentials
+        software: name of the ASE calculator as used by pynta (ex: "MACECalculator") or an ASE calculator object
+        software_kwargs: keyword arguments for the calculator (ex: {"model_paths": ..., "device": "cpu"})
+        constraints: list of ASE constraints or pynta constraint dictionaries, if None the constraints on atoms are kept
+        opt_method: name of the ASE optimizer
+        fmax, steps: optimizer convergence criteria and maximum number of steps
+        trajectory: optional trajectory file path
+
+    Returns:
+        the optimized ase Atoms object and the remaining spring energy
+    """
+    atoms = deepcopy(atoms)
+    if constraints is not None:
+        atoms.set_constraint([construct_constraint(c) if isinstance(c,dict) else c for c in constraints])
+
+    if isinstance(software,str):
+        calc = to_ase_software(software,software_kwargs if software_kwargs else dict())
+    else:
+        calc = software
+
+    atoms.calc = SumCalculator([calc,SpringCalculator(**potentials)])
+    opt = name_to_ase_opt(opt_method)(atoms,trajectory=trajectory)
+    opt.run(fmax=fmax,steps=steps)
+
+    Espring,_ = get_energy_forces_springs(atoms,**potentials)
+
+    return atoms,Espring
+
+def get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map):
+    """
+    compare the bonding in a 3D structure against a 2D atom-bond Molecule
+    returns the bonds (as sorted mol atom index pairs) in mol missing in atoms and the bonds in atoms missing in mol
+    """
+    atoms_mol_map = {a:m for m,a in mol_to_atoms_map.items()}
+    atoms_bonds = {tuple(sorted((atoms_mol_map[i],atoms_mol_map[j]))) for i,j in get_atom_bond_mol_bonds(atoms_to_atom_bond_mol(atoms))}
+    mol_bonds = get_atom_bond_mol_bonds(mol)
+    return sorted(mol_bonds - atoms_bonds),sorted(atoms_bonds - mol_bonds)
