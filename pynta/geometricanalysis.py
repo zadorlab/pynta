@@ -1,12 +1,20 @@
 from molecule.molecule import Molecule,Atom,Bond
 from ase.io import read, write
-from ase.geometry import get_distances
+from ase import Atoms
+from ase.data import covalent_radii, atomic_numbers
+from ase.geometry import get_distances, find_mic
 from ase.geometry.analysis import Analysis
+from ase.calculators.mixing import SumCalculator
+from ase.constraints import FixAtoms
 from ase.io.trajectory import Trajectory
 from ase.vibrations import VibrationsData
 from ase.thermochemistry import HarmonicThermo, IdealGasThermo
-from pynta.utils import get_unique_sym, get_occupied_sites, sites_match, SiteOccupationException
+from pynta.utils import get_unique_sym, get_occupied_sites, sites_match, SiteOccupationException, to_ase_software, name_to_ase_opt, construct_constraint
+from pynta.calculator import SpringCalculator, get_energy_forces_springs, get_energy_forces_nonbonded_repulsion, get_energy_forces_atom_retention
 from pynta.mol import *
+from copy import deepcopy
+import itertools
+from scipy.optimize import least_squares
 from molecule.exceptions import AtomTypeError
 import numpy as np
 import json
@@ -2258,3 +2266,53 @@ def validate_TS_geometry(opt_path,reactants,products,sites,site_adjacency,nslab,
         bond_alignment_validation = min_r_bond_alignment
     
     return match_novdW and bond_alignment_validation,match,match_novdW,bond_alignment_validation,reaction_bond_alignments,fixed_bond_alignments
+
+def make_atom_bond_mol(symbols,bonds):
+    """
+    2D atom-bond Molecule with an atom for each element symbol and a single bond for each (i,j) index pair in bonds
+    """
+    mol = Molecule(atoms=[Atom(element=sym,radical_electrons=0,lone_pairs=0,charge=0) for sym in symbols],multiplicity=1)
+    for i,j in bonds:
+        if i != j and not mol.has_bond(mol.atoms[i],mol.atoms[j]):
+            mol.add_bond(Bond(mol.atoms[i],mol.atoms[j],1.0))
+    return mol
+
+def atoms_to_atom_bond_mol(atoms):
+    """
+    convert a 3D ase Atoms object into a 2D atom-bond Molecule object in which every atom
+    (including every metal atom) is represented explicitly and all interatomic bonds are single order
+    bonding is determined by ase's Analysis(atoms).adjacency_matrix[0] so bonds across periodic
+    boundaries are included
+    mol.atoms[i] corresponds to atoms[i]
+    """
+    adj = Analysis(atoms).adjacency_matrix[0]
+    return make_atom_bond_mol(atoms.get_chemical_symbols(),zip(*adj.nonzero()))
+
+def get_atom_bond_mol_bonds(mol):
+    """
+    returns the set of sorted (i,j) atom index pairs for every bond in mol
+    """
+    inds = {a:i for i,a in enumerate(mol.atoms)}
+    return {tuple(sorted((inds[bd.atom1],inds[bd.atom2]))) for bd in mol.get_all_edges()}
+
+def get_atom_bond_mol_neighbors(mol):
+    """
+    returns a list of the sets of atom indices bonded to each atom in mol
+    """
+    neighbors = [set() for a in mol.atoms]
+    for i,j in get_atom_bond_mol_bonds(mol):
+        neighbors[i].add(j)
+        neighbors[j].add(i)
+    return neighbors
+
+def get_atom_bond_changes(mol,slab_mol,mol_slab_map):
+    """
+    compare the bonds of mol with those of slab_mol for the atoms mapped by mol_slab_map (mol index -> slab index)
+    returns the sets (as sorted mol atom index pairs) of bonds formed (in mol, not in the slab), kept (in both)
+    and broken (in the slab, not in mol), bonds of mol to atoms not mapped to the slab are in none of them
+    """
+    slab_mol_map = {s:m for m,s in mol_slab_map.items()}
+    mapped_mol_bonds = {b for b in get_atom_bond_mol_bonds(mol) if b[0] in mol_slab_map and b[1] in mol_slab_map}
+    mapped_slab_bonds = {tuple(sorted((slab_mol_map[a],slab_mol_map[b]))) for a,b in get_atom_bond_mol_bonds(slab_mol)
+                         if a in slab_mol_map and b in slab_mol_map}
+    return mapped_mol_bonds - mapped_slab_bonds, mapped_mol_bonds & mapped_slab_bonds, mapped_slab_bonds - mapped_mol_bonds
