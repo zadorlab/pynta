@@ -2468,12 +2468,13 @@ def get_framework_hash(symbols,neighbors,removed=(),iterations=3):
         labels = {i:hash((labels[i],tuple(sorted(labels[j] for j in neighbors[i] if j in labels)))) for i in keep}
     return hash(tuple(sorted(labels.values())))
 
-def get_atom_bond_framework_maps(mol,slab_mol,max_removed=1):
+def get_atom_bond_framework_maps(mol,slab_mol,max_removed=3):
     """
     find every isomorphism between the metal frameworks (metal atoms and the bonds between them) of mol and slab_mol
     if the frameworks are not isomorphic, frameworks with metal atoms removed (up to max_removed from each, as needed
-    to make the numbers of metal atoms match) are compared instead, so when a single metal atom moves, is added or
-    is removed every other metal atom is still mapped exactly, the fewest removals that give a match are used
+    to make the numbers of metal atoms match) are compared instead, so when up to max_removed metal atoms move, are
+    added, are removed or exchange elements every other metal atom is still mapped exactly, the fewest removals that
+    give a match are used
     returns a list of dictionaries mapping mol atom indices to slab atom indices (without the removed atoms),
     empty if no match is found
     """
