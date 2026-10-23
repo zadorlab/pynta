@@ -2579,21 +2579,42 @@ def get_position_clash_score(atoms,sym,pos,ignore_inds=[],clash_factor=0.9):
     threshs = clash_factor*(covalent_radii[atomic_numbers[sym]] + covalent_radii[atoms.numbers[inds]])
     return np.min(d[0]/threshs)
 
-def pick_position(atoms,sym,positions,ignore_inds=[],clash_factor=0.9):
+def get_position_unwanted_bonds(atoms,sym,pos,ignore_inds=[],bond_skin=0.5):
+    """
+    number of atoms not in ignore_inds that an atom of element sym at pos would be within bonding distance of
+    (sum of covalent radii + bond_skin, just inside the sum + 0.6 used by ase's Analysis)
+    """
+    inds = [i for i in range(len(atoms)) if i not in ignore_inds]
+    if len(inds) == 0:
+        return 0
+    _,d = get_distances([pos],atoms.positions[inds],cell=atoms.cell,pbc=atoms.pbc)
+    return int(np.sum(d[0] < covalent_radii[atomic_numbers[sym]] + covalent_radii[atoms.numbers[inds]] + bond_skin))
+
+def pick_position(atoms,sym,positions,ignore_inds=[],clash_factor=0.9,avoid_bonds=False):
     """
     the first of the candidate positions (any iterable) that does not clash with the atoms not in ignore_inds
-    (see get_position_clash_score), otherwise the least clashing one, None if there are no candidates
+    (see get_position_clash_score), and if avoid_bonds is not within bonding distance of any of them either (see
+    get_position_unwanted_bonds), otherwise the best one (no clash first, then the fewest unwanted bonds, then the
+    least clashing), None if there are no candidates
     """
     best_pos = None
-    best_score = -np.inf
+    best_key = None
     for pos in positions:
-        score = get_position_clash_score(atoms,sym,pos,ignore_inds=ignore_inds,clash_factor=clash_factor)
-        if score >= 1.0:
+        key = get_position_key(atoms,sym,pos,ignore_inds,clash_factor,avoid_bonds)
+        if key[0] and key[1] == 0:
             return pos
-        if score > best_score:
-            best_score = score
+        if best_key is None or key > best_key:
+            best_key = key
             best_pos = pos
     return best_pos
+
+def get_position_key(atoms,sym,pos,ignore_inds=[],clash_factor=0.9,avoid_bonds=False):
+    """
+    (no clash, minus the number of unwanted bonds, clash score) for ranking candidate positions, higher is better
+    """
+    score = get_position_clash_score(atoms,sym,pos,ignore_inds=ignore_inds,clash_factor=clash_factor)
+    unwanted = get_position_unwanted_bonds(atoms,sym,pos,ignore_inds=ignore_inds) if avoid_bonds else 0
+    return (score >= 1.0,-unwanted,score)
 
 def get_sphere_directions(n=100):
     """
