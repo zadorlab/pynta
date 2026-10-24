@@ -1178,3 +1178,133 @@ def get_atom_bond_metal_atomtypes():
     """labels of the molecule atom types of the metal elements (Li is treated as an adsorbate atom, as in Pynta)"""
     from ase.data import chemical_symbols
     return [x for x in chemical_symbols[1:] if x in ATOMTYPES and x not in nonmetal_symbols and x != "Li"]
+
+class AtomBondStretchSIDT(SubgraphIsomorphicDecisionTree):
+    """single evaluation SIDT for transition state stretch factors, adding fit_tree (refitting node values)"""
+
+    def fit_tree(self, data=None):
+        """
+        refit the rule of every node keeping the tree structure (ex: to a subset of the training data for
+        leave-one-reaction-out, which for a large tree approximates regrowing it on the subset at a small fraction of
+        the cost): each node gets the weighted mean of the data matching it, including its descendants' data
+        (PySIDT v1.1.0's single evaluation fit_tree, removed from SubgraphIsomorphicDecisionTree on later branches),
+        except that nodes no datum matches get their parent's value with num_data 0, so SIDTBondStretch falls back
+        for them as it does for nodes trained without data
+        """
+        if data:
+            self.clear_data()
+            self.root.items = data[:]
+            self.descend_training_from_top(only_specific_match=False)
+        for node in sorted(self.nodes.values(),key=lambda x: x.depth):
+            node.rule = None
+            if node.parent is None and len(node.items) == 1:   # fit_node would take the uncertainty from the parent
+                node.rule = Rule(value=node.items[0].value,uncertainty=0.0,num_data=1)
+            elif node.items:
+                self.fit_node(node,skip_val=True)
+        self.fill_empty_rules()
+
+    def fill_empty_rules(self):
+        """nodes without a rule (no data) get their parent's value with num_data 0, so SIDTBondStretch falls back"""
+        for node in sorted(self.nodes.values(),key=lambda x: x.depth):
+            if node.rule is None:
+                parent = node.parent.rule
+                node.rule = Rule(value=parent.value,uncertainty=parent.uncertainty,num_data=0,comment="no data")
+
+def make_atom_bond_stretch_sidt(datums,metals="columns"):
+    """
+    the stretch factor SIDT (not yet trained): the root (any reacting bond) is split by the kinds of the two reacting
+    atoms (metal-metal, nonmetal-metal, nonmetal-nonmetal), extensions may add atoms labeled "*o" (opposite side
+    reacting partners) and specify the adsorbate atom types in the data (by element) and with metals="columns" also
+    metal atom types by periodic table column (with very few reactions per metal, column splits tend to stand in for
+    reaction identity and metals="generic" does better)
+    """
+    metal_types = get_atom_bond_metal_atomtypes()
+    atomtypes = sorted({a.atomtype.label for d in datums for a in d.mol.atoms})
+    bond_orders = sorted({b.order for d in datums for b in d.mol.get_all_edges()})
+    M = "[%s]"%",".join(metal_types)
+    N = "[H,C,N,O,S,Si,P,F,Cl,Br,I]"
+    root_splits = [Group().from_adjacency_list("1 * %s u0 {2,R}\n2 * %s u0 {1,R}\n"%(a,b)) for a,b in ((M,M),(N,M),(N,N))]
+    #adsorbate atom types by element, the generic element type for elements without specific types in the data
+    ext_types = [[t for t in atomtypes if t not in metal_types and t[0] == el and not t.startswith("Cl")] or [el] for el in "CNOH"]
+    if metals == "columns":
+        ext_types = [["Fe","Ru","Os"],["Co","Rh","Ir"],["Ni","Pd","Pt"],["Cu","Ag","Au"]] + ext_types
+    tree = AtomBondStretchSIDT(
+        root_group=Group().from_adjacency_list("1 * R u0 {2,R}\n2 * R u0 {1,R}\n"),
+        initial_root_splits=root_splits,
+        r=[[ATOMTYPES[x] for x in sub] for sub in ext_types],
+        r_bonds=bond_orders,
+        r_un=[0],
+        r_label=["","*o"],
+        n_strucs_min=1,
+        iter_max=2,
+        iter_item_cap=100,
+        reverse_extension_generation_allowed=False,  #the reverse generator needs Group.get_relevant_cycles
+    )
+    return tree
+
+def get_atom_bond_stretch_pair_kind(datum):
+    """the kinds of the two reacting atoms of a stretch factor datum: metal-metal, nonmetal-metal or nonmetal-nonmetal"""
+    stars = [a.element.symbol for a in datum.mol.atoms if a.label == "*"]
+    return ["metal-metal","nonmetal-metal","nonmetal-nonmetal"][sum(x in nonmetal_symbols for x in stars)]
+
+def split_atom_bond_stretch_validation(datums,validation_fraction=0.15,seed=0):
+    """
+    split stretch factor datums into training and validation sets by reaction (every datum of a reaction on the same
+    side, so validation measures prediction for new reactions), keeping every reacting atom pair kind in the training
+    set, returns (training datums, validation datums, validation reaction names)
+    """
+    rng = np.random.default_rng(seed)
+    reactions = sorted({d.reaction for d in datums})
+    val = set(rng.choice(reactions,size=max(1,int(round(validation_fraction*len(reactions)))),replace=False))
+    kinds = lambda rxns: {get_atom_bond_stretch_pair_kind(d) for d in datums if d.reaction in rxns}
+    for k in kinds(reactions) - kinds(set(reactions)-val):   # a kind only in validation: move one of its reactions back
+        val.discard(next(r for r in sorted(val) if k in kinds({r})))
+    return [d for d in datums if d.reaction not in val],[d for d in datums if d.reaction in val],sorted(val)
+
+def train_atom_bond_stretch_sidt(data=None,metals="columns",out_file=None,max_nodes_fraction=0.8,validation_fraction=None,
+                                 seeds=(0,)):
+    """
+    train the stretch factor SIDT on stretch factor training data (default: read from atom_bond_ts_training_file)
+    by default the tree is grown to max_nodes_fraction times the number of training datums (after merging symmetry
+    equivalent bonds, see get_atom_bond_stretch_datums), a good size for SIDTs when there is too little data to choose
+    the size by validation
+    if validation_fraction, the tree size is instead chosen by validation and the returned tree is grown on all the data to
+    that size: for each seed, that fraction of the reactions is held out (split_atom_bond_stretch_validation) and a
+    tree grown on the rest is pruned to the size with the lowest validation error (PySIDT's postpruning during
+    generate_tree), then a tree is grown on all the data with max_nodes set to the median of those sizes (with sparse
+    data, growing the used tree on every reaction is better than keeping the structure grown without the held-out ones)
+    nodes without data (ex: nonmetal-nonmetal until such reactions are added) keep their parent's value with num_data 0
+    so SIDTBondStretch falls back for them, writes the tree to out_file if given, returns the tree, with
+    tree.validation = list of (seed, validation reactions, pruned size, best validation MAE, heuristic MAE on them)
+    """
+    if data is None:
+        data = json.load(open(atom_bond_ts_training_file))
+    datums = get_atom_bond_stretch_datums(data)
+    validation = []
+    if validation_fraction:
+        h = HeuristicBondStretch()
+        heur = lambda d: np.log(h.factor(get_atom_bond_stretch_pair_kind(d)))
+        for seed in seeds:
+            train,val,val_rxns = split_atom_bond_stretch_validation(datums,validation_fraction,seed)
+            if not val:
+                continue
+            vtree = make_atom_bond_stretch_sidt(datums,metals=metals)
+            vtree.generate_tree(data=train,validation_set=val)
+            validation.append((seed,val_rxns,len(vtree.nodes),float(vtree.min_val_error),float(np.mean([abs(heur(d)-d.value) for d in val]))))
+            logging.info("validation seed {0}: pruned to {1} nodes, MAE {2:.3f} (heuristic {3:.3f})".format(seed,*validation[-1][2:]))
+    tree = make_atom_bond_stretch_sidt(datums,metals=metals)
+    if validation:
+        tree.max_nodes = int(np.median([v[2] for v in validation]))
+    elif max_nodes_fraction:
+        tree.max_nodes = int(max_nodes_fraction*len(datums))
+    tree.generate_tree(data=datums)
+    tree.validation = validation
+    tree.fill_empty_rules()
+    if out_file is not None:
+        write_nodes(tree,out_file)
+    return tree
+
+def load_atom_bond_stretch_sidt(tree_file=None):
+    """the trained stretch factor SIDT (default atom_bond_ts_tree_file), ready for SIDTBondStretch"""
+    return AtomBondStretchSIDT(nodes=read_nodes(tree_file if tree_file is not None else atom_bond_ts_tree_file),r_label=["","*o"])
+
