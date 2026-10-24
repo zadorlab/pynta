@@ -1,6 +1,8 @@
 from molecule.molecule import Molecule, Bond
 import yaml
-from ase.io import read
+import json
+from ase.io import read, write
+from ase import Atoms
 import numpy as np
 import os
 from pynta.utils import get_unique_sym, get_unique_sym_structs, sites_match
@@ -827,3 +829,77 @@ def sites_to_site_bond_potentials(sites,site_bond_dicts,atm_inds):
         site_bond_potentials[atm_ind] = params_list
 
     return site_bond_potentials
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#transition state guesses between configurations in the site-less atom-bond representation (every metal atom explicit,
+#see atoms_to_atom_bond_mol in geometricanalysis.py)
+
+def label_atom_bond_reaction(reactant_mol,product_mol,product_to_reactant_map):
+    """
+    copies of the reactant and product atom-bond Molecules with the atoms whose bonds change labeled "*1", "*2", ...,
+    corresponding atoms getting the same label, product_to_reactant_map maps every product atom index to a reactant index
+    """
+    if len(product_to_reactant_map) != len(product_mol.atoms) or len(product_mol.atoms) != len(reactant_mol.atoms):
+        raise ValueError("product_to_reactant_map must map every product atom onto a reactant atom")
+    formed,kept,broken = get_atom_bond_changes(product_mol,reactant_mol,product_to_reactant_map)
+    rmol = reactant_mol.copy(deep=True)
+    pmol = product_mol.copy(deep=True)
+    for a in rmol.atoms + pmol.atoms:
+        a.label = ""
+    for k,i in enumerate(sorted({i for b in formed | broken for i in b})):
+        pmol.atoms[i].label = "*%d"%(k+1)
+        rmol.atoms[product_to_reactant_map[i]].label = "*%d"%(k+1)
+    return rmol,pmol
+
+def atom_bond_mol_from_adjacency_list(adjlist):
+    """
+    read an atom-bond Molecule (with labels) from an adjacency list, rebuilt from its elements, bonds and labels with
+    the bond orders resolved (resolve_atom_bond_mol_bond_orders) so it matches Molecules from atoms_to_atom_bond_mol
+    """
+    mol = Molecule().from_adjacency_list(adjlist,check_consistency=False,raise_atomtype_exception=False,raise_charge_exception=False)
+    return resolve_atom_bond_mol_bond_orders(get_atom_bond_connectivity_mol(mol))
+
+def write_atom_bond_reaction_yaml(path,reactions):
+    """
+    write a reaction yaml file (like Pynta's reaction files) for atom-bond reactions, reactions is a list of dictionaries
+    with labeled "reactant" and "product" atom-bond Molecules (see label_atom_bond_reaction), any other entries
+    (ex: "reaction", a name) are written as they are
+    """
+    out = []
+    for k,rxn in enumerate(reactions):
+        d = {key:val for key,val in rxn.items() if key not in ("reactant","product")}
+        d.setdefault("index",k)
+        d["reactant"] = rxn["reactant"].to_adjacency_list()
+        d["product"] = rxn["product"].to_adjacency_list()
+        out.append(d)
+    with open(path,"w") as f:
+        yaml.dump(out,f)
+
+def read_atom_bond_reaction_yaml(path):
+    """
+    read a reaction yaml file written by write_atom_bond_reaction_yaml, returns a list of dictionaries with the labeled
+    "reactant" and "product" atom-bond Molecules and the other entries
+    """
+    with open(path,"r") as f:
+        reactions = yaml.safe_load(f)
+    for rxn in reactions:
+        rxn["reactant"] = atom_bond_mol_from_adjacency_list(rxn["reactant"])
+        rxn["product"] = atom_bond_mol_from_adjacency_list(rxn["product"])
+    return reactions
+
+def get_atom_bond_ts_mol(reactant_mol,product_mol,product_to_reactant_map):
+    """
+    2D transition state Molecule in reactant atom order: bonds broken or formed are reaction bonds (order "R") and the
+    orders of bonds in both reactant and product are resolved with resolve_atom_bond_mol_bond_orders (metal-metal bonds
+    single), atoms whose bonds change are labeled as in label_atom_bond_reaction
+    """
+    rmol,pmol = label_atom_bond_reaction(reactant_mol,product_mol,product_to_reactant_map)
+    formed,kept,broken = get_atom_bond_changes(product_mol,reactant_mol,product_to_reactant_map)
+    to_r = lambda b: tuple(sorted((product_to_reactant_map[b[0]],product_to_reactant_map[b[1]])))
+    ts = make_atom_bond_mol([a.element.symbol for a in rmol.atoms],[to_r(b) for b in kept])
+    for i,j in [to_r(b) for b in formed | broken]:
+        ts.add_bond(Bond(ts.atoms[i],ts.atoms[j],order="R"))
+    for a,b in zip(ts.atoms,rmol.atoms):
+        a.label = b.label
+    return resolve_atom_bond_mol_bond_orders(ts)
