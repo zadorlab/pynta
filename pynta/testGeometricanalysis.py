@@ -538,6 +538,36 @@ class AtomBondTest(unittest.TestCase):
         for i in free_top:
             self.assertEqual(len(mol.atoms[i].bonds),9)
 
+    def test_resolve_atom_bond_mol_bond_orders(self):
+        #the adsorbate bonds get the orders Pynta's site based Molecules would have, each metal bond the site bond's order
+        O = self.slab.copy()
+        ase.build.add_adsorbate(O,"O",1.2,"fcc")
+        CO = self.slab.copy()
+        ase.build.add_adsorbate(CO,"C",1.3,"fcc")
+        ase.build.add_adsorbate(CO,"O",2.45,"fcc")
+        for atoms,orders,types in [(O,{("Cu","O"):"D"},{"O":"O2d"}),
+                                   (CO,{("C","Cu"):"D",("C","O"):"D"},{"C":"Cdd","O":"O2d"}),
+                                   (self.OH,{("Cu","O"):"S",("H","O"):"S"},{"O":"O2s","H":"H0"})]:
+            mol = atoms_to_atom_bond_mol(atoms)
+            ads_bonds = [bd for bd in mol.get_all_edges() if bd.atom1.element.symbol in nonmetal_symbols or bd.atom2.element.symbol in nonmetal_symbols]
+            for bd in ads_bonds:
+                self.assertEqual(bd.get_order_str(),orders[tuple(sorted((bd.atom1.element.symbol,bd.atom2.element.symbol)))])
+            for a in mol.atoms:
+                if a.element.symbol in types:
+                    self.assertEqual(a.atomtype.label,types[a.element.symbol])
+                else:
+                    self.assertEqual(a.atomtype.label,"Cu")
+            self.assertTrue(all(bd.is_single() for bd in mol.get_all_edges() if bd.atom1.element.symbol == bd.atom2.element.symbol == "Cu"))
+            #only the orders differ from the plain single bond Molecule
+            plain = atoms_to_atom_bond_mol(atoms,bond_orders=False)
+            self.assertTrue(all(bd.is_single() for bd in plain.get_all_edges()))
+            self.assertEqual(get_atom_bond_mol_bonds(plain),get_atom_bond_mol_bonds(mol))
+            self.assertTrue(get_atom_bond_connectivity_mol(mol).is_isomorphic(plain,save_order=True))
+        #a lone gas phase atom keeps its valence as radicals
+        gas = self.slab.copy()
+        gas.extend(Atoms("O",positions=[[0.0,0.0,25.0]]))
+        self.assertEqual(atoms_to_atom_bond_mol(gas).atoms[-1].radical_electrons,2)
+
     def test_get_atom_bond_slab_map_identity(self):
         mol = atoms_to_atom_bond_mol(self.OH)
         mol_slab_map = get_atom_bond_slab_map(mol,self.OH)
