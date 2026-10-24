@@ -903,3 +903,102 @@ def get_atom_bond_ts_mol(reactant_mol,product_mol,product_to_reactant_map):
     for a,b in zip(ts.atoms,rmol.atoms):
         a.label = b.label
     return resolve_atom_bond_mol_bond_orders(ts)
+
+def get_atom_bond_stretch_mol(ts_mol,i,j,broken_pairs):
+    """
+    the Molecule an SIDT predicting the stretch factor of reacting bond i-j is evaluated on: a copy of the transition
+    state Molecule from get_atom_bond_ts_mol with i and j labeled "*", every atom with a reacting bond to i or j of the
+    opposite kind (formed if i-j is broken, broken if i-j is formed) labeled "*o" and every other label cleared
+    broken_pairs: set of sorted (i,j) reactant index pairs of the broken bonds
+    """
+    mol = ts_mol.copy(deep=True)
+    for a in mol.atoms:
+        a.label = ""
+    is_broken = tuple(sorted((i,j))) in broken_pairs
+    inds = {a:k for k,a in enumerate(mol.atoms)}
+    for a in (i,j):
+        for nbr,bd in mol.atoms[a].edges.items():
+            k = inds[nbr]
+            if k in (i,j) or not bd.is_reaction_bond():
+                continue
+            if (tuple(sorted((a,k))) in broken_pairs) != is_broken:
+                nbr.label = "*o"
+    mol.atoms[i].label = "*"
+    mol.atoms[j].label = "*"
+    return mol
+
+def atom_bond_reactions_match(reactant_mol1,product_mol1,map1,reactant_mol2,product_mol2,map2):
+    """
+    whether two mapped atom-bond reactions are the same reaction (their transition state Molecules are isomorphic)
+    """
+    ts1 = get_atom_bond_ts_mol(reactant_mol1,product_mol1,map1)
+    ts2 = get_atom_bond_ts_mol(reactant_mol2,product_mol2,map2)
+    return ts1.is_isomorphic(ts2,save_order=True)
+
+def get_atom_bond_reaction_map(reactant_atoms,product_atoms,reactant_mol=None,product_mol=None):
+    """
+    map the atoms of a product geometry onto the atoms of a reactant geometry (same atoms, rearranged)
+    without reaction Molecules this is the mapping minimizing the total displacement (get_min_displacement_map)
+    if the labeled reactant and product Molecules of a reaction (ex: from read_atom_bond_reaction_yaml) are given, the
+    candidates are that mapping and those from get_atom_bond_slab_map (product atom-bond Molecule onto the reactant
+    geometry), only mappings giving that same reaction are kept and the one with the smallest total displacement is chosen
+    returns a dictionary mapping product atom indices to reactant atom indices
+    """
+    if len(reactant_atoms) != len(product_atoms) or sorted(reactant_atoms.get_chemical_symbols()) != sorted(product_atoms.get_chemical_symbols()):
+        raise ValueError("reactant and product must contain the same atoms")
+    min_map = get_min_displacement_map(reactant_atoms,product_atoms)
+    if reactant_mol is None or product_mol is None:
+        return min_map
+    rmol3 = atoms_to_atom_bond_mol(reactant_atoms)
+    pmol3 = atoms_to_atom_bond_mol(product_atoms)
+    candidates = [min_map]+[c for c in get_atom_bond_slab_map(pmol3,reactant_atoms,rmol3,return_all=True) if len(c) == len(product_atoms)]
+    #the reaction's own mapping between its labeled Molecules, to compare against
+    rmap = get_atom_bond_label_maps(reactant_mol,product_mol)
+    if not rmap:
+        raise ValueError("could not map the labeled reactant and product Molecules onto each other")
+    candidates = [c for c in candidates if atom_bond_reactions_match(rmol3,pmol3,c,reactant_mol,product_mol,rmap[0])]
+    if not candidates:
+        raise ValueError("no mapping of the product geometry onto the reactant geometry gives the reaction")
+    def displacement(c):
+        return sum(np.linalg.norm(get_mic_vectors(reactant_atoms,reactant_atoms.positions[r],[product_atoms.positions[p]])[0])
+                   for p,r in c.items())
+    return min(candidates,key=displacement)
+
+def get_min_displacement_map(reactant_atoms,product_atoms):
+    """
+    mapping of product atoms onto reactant atoms of the same element minimizing the total (minimum image) distance
+    between mapped atoms, returns a dictionary mapping product atom indices to reactant atom indices
+    """
+    from scipy.optimize import linear_sum_assignment
+    out = dict()
+    rsyms = np.array(reactant_atoms.get_chemical_symbols())
+    psyms = np.array(product_atoms.get_chemical_symbols())
+    for sym in set(psyms):
+        pinds = np.where(psyms == sym)[0]
+        rinds = np.where(rsyms == sym)[0]
+        cost = np.array([np.linalg.norm(get_mic_vectors(reactant_atoms,reactant_atoms.positions[r],product_atoms.positions[pinds]),axis=1)
+                         for r in rinds]).T
+        rows,cols = linear_sum_assignment(cost)
+        for a,b in zip(rows,cols):
+            out[int(pinds[a])] = int(rinds[b])
+    return out
+
+def get_atom_bond_label_maps(reactant_mol,product_mol):
+    """
+    mappings of product atoms onto reactant atoms for labeled atom-bond Molecules of a reaction (see
+    label_atom_bond_reaction): labeled atoms map to the atom with the same label and every bond not between two
+    labeled atoms is in both, returns a list of dictionaries mapping product atom indices to reactant atom indices
+    """
+    def core(mol):
+        c = mol.copy(deep=True)
+        for bd in list(c.get_all_edges()):
+            if bd.atom1.label and bd.atom2.label:
+                c.remove_bond(bd)
+        c.update_connectivity_values() #the copy keeps connectivity values cached by earlier isomorphism checks on mol
+        return c
+    rc,pc = core(reactant_mol),core(product_mol)
+    rinds = {a:i for i,a in enumerate(rc.atoms)}
+    pinds = {a:i for i,a in enumerate(pc.atoms)}
+    isos = rc.find_isomorphism(pc,save_order=True,check_labels=True)
+    return [{pinds[pa]:rinds[ra] for ra,pa in iso.items()} for iso in isos]
+
