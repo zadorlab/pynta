@@ -1391,3 +1391,13 @@ def get_atom_bond_ts_guess(reactant_atoms,product_atoms,product_to_reactant_map,
                                          "bonded_pairs":[[int(i),int(j)] for i,j in kept_r] + [[b["ind1"],b["ind2"]] for b in reacting_bonds]}}
     return atoms,potentials,ts_mol,reacting_bonds
 
+def optimize_atom_bond_ts_guess(atoms,potentials,software="MACECalculator",software_kwargs=None,fmax=0.05,steps=500,
+                                opt_method="BFGS",trajectory=None):
+    """
+    harmonically forced optimization of a transition state guess from get_atom_bond_ts_guess with a (machine learning)
+    interpotential plus its potentials (the reacting bonds stay pulled toward their transition state lengths)
+    returns the optimized ase Atoms object and the remaining spring energy
+    """
+    return optimize_atom_bond_3D_initial_guess(atoms,potentials,software=software,software_kwargs=software_kwargs,fmax=fmax,
+                                               steps=steps,opt_method=opt_method,trajectory=trajectory,guard_rails=False)
+
