@@ -1002,3 +1002,54 @@ def get_atom_bond_label_maps(reactant_mol,product_mol):
     isos = rc.find_isomorphism(pc,save_order=True,check_labels=True)
     return [{pinds[pa]:rinds[ra] for ra,pa in iso.items()} for iso in isos]
 
+class HeuristicBondStretch:
+    """
+    transition state stretch factors (TS bond length / bond length where the bond exists) by the kind of bond:
+    between two nonmetal atoms (default 1.41, the mean of the covalent bond branch of Pynta's TS SIDT), between a metal
+    and a nonmetal atom (default 1.2) and between two metal atoms (default 1.2, about the stretch of the broken bond
+    when an adatom hops through a bridge site)
+    """
+    def __init__(self,nonmetal=1.41,metal_nonmetal=1.2,metal=1.2):
+        self.nonmetal = nonmetal
+        self.metal_nonmetal = metal_nonmetal
+        self.metal = metal
+
+    def factor(self,kind):
+        """the factor for a reacting atom pair kind ("metal-metal", "nonmetal-metal" or "nonmetal-nonmetal")"""
+        return {"metal-metal":self.metal,"nonmetal-metal":self.metal_nonmetal,"nonmetal-nonmetal":self.nonmetal}[kind]
+
+    def __call__(self,ts_mol,i,j,broken_pairs=None):
+        nnonmetal = sum(ts_mol.atoms[k].element.symbol in nonmetal_symbols for k in (i,j))
+        return self.factor(["metal-metal","nonmetal-metal","nonmetal-nonmetal"][nnonmetal])
+
+class SIDTBondStretch:
+    """
+    transition state stretch factors from a stretch factor SIDT (load_atom_bond_stretch_sidt) evaluated on
+    get_atom_bond_stretch_mol, falling back to another stretch model (default HeuristicBondStretch) when evaluation
+    fails, when only the root node matches or when the matched node has no data (rule num_data 0)
+    log_value: if True the tree predicts log stretch factors, min_factor: smallest factor returned
+    """
+    def __init__(self,sidt,fallback=None,log_value=True,min_factor=1.0):
+        self.sidt = sidt
+        self.fallback = fallback if fallback is not None else HeuristicBondStretch()
+        self.log_value = log_value
+        self.min_factor = min_factor
+
+    def __call__(self,ts_mol,i,j,broken_pairs):
+        try:
+            value,node = self.sidt.evaluate(get_atom_bond_stretch_mol(ts_mol,i,j,broken_pairs),trace=True)
+        except Exception as e:
+            logging.warning("SIDT stretch evaluation failed ({}), using the fallback".format(e))
+            return self.fallback(ts_mol,i,j,broken_pairs)
+        if node == self.sidt.root.name or self.sidt.nodes[node].rule.num_data == 0:
+            return self.fallback(ts_mol,i,j,broken_pairs)
+        factor = np.exp(value) if self.log_value else value
+        return max(factor,self.min_factor)
+
+#training data and tree for the atom-bond transition state stretch factor SIDT: the validated reactions (reactant,
+#product and transition state geometries) are kept so the training data can be regenerated when the representation
+#changes, atom_bond_ts_bond_factor_training.json holds the data built from them and atom_bond_TS_tree_nodes.json the tree
+atom_bond_ts_reactions_path = os.path.join(os.path.split(pynta.models.__file__)[0],"atom_bond_TS_reactions")
+atom_bond_ts_training_file = os.path.join(os.path.split(pynta.models.__file__)[0],"atom_bond_ts_bond_factor_training.json")
+atom_bond_ts_tree_file = os.path.join(os.path.split(pynta.models.__file__)[0],"atom_bond_TS_tree_nodes.json")
+
