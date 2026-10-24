@@ -16,6 +16,7 @@ from copy import deepcopy
 import itertools
 from scipy.optimize import least_squares
 from molecule.exceptions import AtomTypeError
+from molecule.molecule.atomtype import ATOMTYPES
 import numpy as np
 import json
 import shutil
@@ -2277,16 +2278,94 @@ def make_atom_bond_mol(symbols,bonds):
             mol.add_bond(Bond(mol.atoms[i],mol.atoms[j],1.0))
     return mol
 
-def atoms_to_atom_bond_mol(atoms):
+def atoms_to_atom_bond_mol(atoms,bond_orders=True):
     """
     convert a 3D ase Atoms object into a 2D atom-bond Molecule object in which every atom
-    (including every metal atom) is represented explicitly and all interatomic bonds are single order
+    (including every metal atom) is represented explicitly
     bonding is determined by ase's Analysis(atoms).adjacency_matrix[0] so bonds across periodic
     boundaries are included
+    if bond_orders the adsorbate bond orders, lone pairs and atom types are resolved with
+    resolve_atom_bond_mol_bond_orders, otherwise all bonds are single
     mol.atoms[i] corresponds to atoms[i]
     """
     adj = Analysis(atoms).adjacency_matrix[0]
-    return make_atom_bond_mol(atoms.get_chemical_symbols(),zip(*adj.nonzero()))
+    mol = make_atom_bond_mol(atoms.get_chemical_symbols(),zip(*adj.nonzero()))
+    return resolve_atom_bond_mol_bond_orders(mol) if bond_orders else mol
+
+atom_bond_lone_pairs = {"N":1,"P":1,"O":2,"S":2,"F":3,"Cl":3,"Br":3,"I":3,"C":0,"Si":0,"H":0,"Li":0}
+atom_bond_valences = {"N":3,"P":3,"O":2,"S":2,"F":1,"Cl":1,"Br":1,"I":1,"C":4,"Si":4,"H":1,"Li":1}
+
+def resolve_atom_bond_mol_bond_orders(mol):
+    """
+    copy of an atom-bond Molecule with bond orders resolved like Pynta's site based Molecules: the adsorbate (nonmetal)
+    atoms are given their usual lone pairs (as in generate_adsorbate_molecule) and one surface site for each adsorbate atom
+    bonded to metal atoms, fix_bond_orders sets the adsorbate bond orders and site bond orders and every metal-adsorbate
+    bond of an adsorbate atom gets the order of its site bond. Metal-metal bonds stay single.
+    Reaction bonds (order "R", ex: in transition state Molecules) are kept, a site bond is a reaction bond when all of
+    its atom's metal bonds are, as in Pynta's transition state Molecules.
+    Atom types are set (metal atoms get their element atom type) and labels are kept.
+    """
+    mol = mol.copy(deep=True)
+    inds = {a:k for k,a in enumerate(mol.atoms)}
+    ads = [k for k,a in enumerate(mol.atoms) if a.element.symbol in nonmetal_symbols]
+    site_mol = Molecule()
+    ad_atoms = dict()
+    for k in ads:
+        sym = mol.atoms[k].element.symbol
+        ad_atoms[k] = Atom(element=sym,radical_electrons=0,charge=0,lone_pairs=atom_bond_lone_pairs[sym])
+        site_mol.add_atom(ad_atoms[k])
+    site_bonds = dict()
+    for k in ads:
+        metal_bonds = [bd for nbr,bd in mol.atoms[k].edges.items() if nbr.element.symbol not in nonmetal_symbols]
+        if metal_bonds:
+            site = Atom(element="X",radical_electrons=0,charge=0,lone_pairs=0)
+            site_mol.add_atom(site)
+            site_bonds[k] = Bond(ad_atoms[k],site,order="R" if all(bd.is_reaction_bond() for bd in metal_bonds) else "vdW")
+            site_mol.add_bond(site_bonds[k])
+        for nbr,bd in mol.atoms[k].edges.items():
+            j = inds[nbr]
+            if j in ad_atoms and j > k:
+                site_mol.add_bond(Bond(ad_atoms[k],ad_atoms[j],order="R" if bd.is_reaction_bond() else "S"))
+    #atoms with no bonds at all (ex: a lone gas phase atom) cannot be fixed, they keep their valence as radicals
+    for k in ads:
+        sa = ad_atoms[k]
+        if not sa.edges:
+            site_mol.remove_atom(sa)
+            sa.radical_electrons = atom_bond_valences[sa.element.symbol]
+    if any(sa.edges for sa in ad_atoms.values()):
+        try:
+            fix_bond_orders(site_mol,allow_failure=True,keep_binding_vdW_bonds=True,keep_vdW_surface_bonds=True)
+            site_mol.update_multiplicity()
+            site_mol.update_atomtypes(raise_exception=False)
+        except Exception as e:
+            logging.warning("could not resolve atom-bond Molecule bond orders ({}), keeping single bonds".format(e))
+            return mol
+    for k in ads:
+        a,sa = mol.atoms[k],ad_atoms[k]
+        a.lone_pairs,a.radical_electrons,a.charge,a.atomtype = sa.lone_pairs,sa.radical_electrons,sa.charge,sa.atomtype
+        for nbr,bd in a.edges.items():
+            if bd.is_reaction_bond():
+                continue
+            j = inds[nbr]
+            if j in ad_atoms:
+                bd.order = site_mol.get_bond(sa,ad_atoms[j]).order
+            elif k in site_bonds and site_mol.has_bond(sa,site_bonds[k].atom2):
+                bd.order = site_bonds[k].order
+    for a in mol.atoms:
+        if a.element.symbol not in nonmetal_symbols:
+            a.atomtype = ATOMTYPES.get(a.element.symbol)
+    mol.update_multiplicity()
+    return mol
+
+def get_atom_bond_connectivity_mol(mol):
+    """
+    copy of an atom-bond Molecule with only its connectivity: every bond single, no lone pairs and labels kept
+    (used for the mapping searches, which only need which atoms are bonded)
+    """
+    out = make_atom_bond_mol([a.element.symbol for a in mol.atoms],get_atom_bond_mol_bonds(mol))
+    for a,b in zip(out.atoms,mol.atoms):
+        a.label = b.label
+    return out
 
 def get_atom_bond_mol_bonds(mol):
     """
@@ -2529,8 +2608,9 @@ def get_atom_bond_slab_map(mol,slab,slab_mol=None,initial_map=None,use_symmetry=
     returns a dictionary mapping mol atom indices to slab atom indices, or if return_all a list of every candidate
     mapping sorted by get_atom_bond_slab_map_cost
     """
-    if slab_mol is None:
-        slab_mol = atoms_to_atom_bond_mol(slab)
+    #the searches only need connectivity (bond orders of mol may be resolved or not)
+    mol = get_atom_bond_connectivity_mol(mol)
+    slab_mol = get_atom_bond_connectivity_mol(slab_mol if slab_mol is not None else atoms_to_atom_bond_mol(slab))
     slab_inds = {a:i for i,a in enumerate(slab_mol.atoms)}
     mol_inds = {a:i for i,a in enumerate(mol.atoms)}
 
