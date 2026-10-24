@@ -1053,3 +1053,128 @@ atom_bond_ts_reactions_path = os.path.join(os.path.split(pynta.models.__file__)[
 atom_bond_ts_training_file = os.path.join(os.path.split(pynta.models.__file__)[0],"atom_bond_ts_bond_factor_training.json")
 atom_bond_ts_tree_file = os.path.join(os.path.split(pynta.models.__file__)[0],"atom_bond_TS_tree_nodes.json")
 
+def save_atom_bond_ts_reaction(name,reactant_atoms,product_atoms,ts_atoms,comment="",path=None,software=None,
+                               software_kwargs=None,level_of_theory=None):
+    """
+    add a validated atom-bond reaction (reactant and product minima and the transition state connecting them, all in
+    the same atom order) to the stretch factor SIDT reaction set, writes in path/name:
+    reactant.xyz, product.xyz, ts.xyz: the geometries (positions, cell and fixed atoms only, no stale calculator data)
+    reaction.yaml: the 2D representations (write_atom_bond_reaction_yaml): the labeled reactant and product atom-bond
+        Molecules, the transition state Molecule (get_atom_bond_ts_mol) and the product to reactant atom map
+    and adds the entry to path/reactions.json: the comment and, if software (an ASE calculator or a Pynta calculator
+    name with software_kwargs) is given, single point energies of the reactant, transition state and product, the
+    forward and reverse barriers and level_of_theory
+    """
+    path = path if path is not None else atom_bond_ts_reactions_path
+    os.makedirs(os.path.join(path,name),exist_ok=True)
+    clean = {}
+    for label,atoms in (("reactant",reactant_atoms),("product",product_atoms),("ts",ts_atoms)):
+        a = Atoms(atoms.get_chemical_symbols(),positions=atoms.positions,cell=atoms.cell,pbc=atoms.pbc)
+        a.set_constraint(FixAtoms(indices=sorted(get_fixed_atom_indices(atoms))))
+        write(os.path.join(path,name,label+".xyz"),a)
+        clean[label] = a
+    m = get_atom_bond_reaction_map(clean["reactant"],clean["product"])
+    rmol,pmol = atoms_to_atom_bond_mol(clean["reactant"]),atoms_to_atom_bond_mol(clean["product"])
+    ts_mol = get_atom_bond_ts_mol(rmol,pmol,m)
+    rmol,pmol = label_atom_bond_reaction(rmol,pmol,m)
+    write_atom_bond_reaction_yaml(os.path.join(path,name,"reaction.yaml"),[{"reaction":name,"reactant":rmol,"product":pmol,
+        "transition_state":ts_mol.to_adjacency_list(),"product_to_reactant_map":{int(k):int(v) for k,v in m.items()}}])
+    entry = {"comment":comment}
+    if software is not None:
+        calc = get_atom_bond_calculator(software,software_kwargs)
+        energies = {}
+        for label,a in clean.items():
+            b = a.copy(); b.calc = calc
+            energies[label] = float(b.get_potential_energy())
+        entry.update({"energies":energies,"barrier_forward":energies["ts"]-energies["reactant"],
+                      "barrier_reverse":energies["ts"]-energies["product"],"level_of_theory":level_of_theory})
+    index = os.path.join(path,"reactions.json")
+    reactions = json.load(open(index)) if os.path.exists(index) else dict()
+    reactions[name] = entry
+    with open(index,"w") as f:
+        json.dump(reactions,f,indent=1,sort_keys=True)
+
+def update_atom_bond_ts_reactions(path=None,software=None,software_kwargs=None,level_of_theory=None):
+    """
+    rewrite every reaction of the stretch factor SIDT reaction set with save_atom_bond_ts_reaction (keeping its comment),
+    which cleans the geometry files, writes reaction.yaml and, with software, recomputes the energies and barriers
+    """
+    for name,(R,P,TS,entry) in read_atom_bond_ts_reactions(path).items():
+        save_atom_bond_ts_reaction(name,R,P,TS,comment=entry.get("comment",""),path=path,software=software,
+                                   software_kwargs=software_kwargs,level_of_theory=level_of_theory)
+
+def read_atom_bond_ts_reactions(path=None):
+    """
+    the stretch factor SIDT reaction set saved with save_atom_bond_ts_reaction
+    returns a dictionary mapping reaction names to (reactant, product, transition state, entry) tuples
+    """
+    path = path if path is not None else atom_bond_ts_reactions_path
+    reactions = json.load(open(os.path.join(path,"reactions.json")))
+    return {name:tuple(read(os.path.join(path,name,label+".xyz")) for label in ("reactant","product","ts"))+(entry,)
+            for name,entry in reactions.items()}
+
+def get_atom_bond_stretch_data(reactant_atoms,product_atoms,ts_atoms,reaction=""):
+    """
+    stretch factor training data from a validated transition state: for each bond broken or formed, the Molecule the
+    SIDT is evaluated on (get_atom_bond_stretch_mol, as an adjacency list with its atom types) and the value
+    ln(TS length / length where the bond exists)
+    returns a list of dictionaries
+    """
+    m = get_atom_bond_reaction_map(reactant_atoms,product_atoms)
+    rmol,pmol = atoms_to_atom_bond_mol(reactant_atoms),atoms_to_atom_bond_mol(product_atoms)
+    ts_mol = get_atom_bond_ts_mol(rmol,pmol,m)
+    formed,kept,broken = get_atom_bond_changes(pmol,rmol,m)
+    to_r = lambda b: tuple(sorted((m[b[0]],m[b[1]])))
+    broken_pairs = {to_r(b) for b in broken}
+    out = []
+    for pairs,is_broken in ((broken,True),(formed,False)):
+        for b in sorted(pairs):
+            i,j = to_r(b)
+            d = reactant_atoms.get_distance(i,j,mic=True) if is_broken else product_atoms.get_distance(b[0],b[1],mic=True)
+            factor = ts_atoms.get_distance(i,j,mic=True)/d
+            mol = get_atom_bond_stretch_mol(ts_mol,i,j,broken_pairs)
+            out.append({"value":float(np.log(factor)),"mol":mol.to_adjacency_list(),"atomtypes":[a.atomtype.label for a in mol.atoms],
+                        "reaction":reaction,"bond":[int(i),int(j)],"elements":reactant_atoms[i].symbol+"-"+reactant_atoms[j].symbol,
+                        "kind":"broken" if is_broken else "formed","factor":float(factor)})
+    return out
+
+def write_atom_bond_stretch_training_data(path=None,out_file=None):
+    """
+    build the stretch factor training data (get_atom_bond_stretch_data) for every reaction in the reaction set and
+    write it to out_file (default atom_bond_ts_training_file), returns the data
+    """
+    data = []
+    for name,(R,P,TS,entry) in sorted(read_atom_bond_ts_reactions(path).items()):
+        data.extend(get_atom_bond_stretch_data(R,P,TS,reaction=name))
+    with open(out_file if out_file is not None else atom_bond_ts_training_file,"w") as f:
+        json.dump(data,f,indent=1)
+    return data
+
+def get_atom_bond_stretch_datums(data):
+    """
+    pysidt Datums (value ln stretch factor) from stretch factor training data, symmetry equivalent bonds of a reaction
+    (isomorphic labeled Molecules, which no extension can split) merged into one datum with their mean value and a
+    weight equal to their number
+    """
+    datums,groups = [],[]
+    for d in data:
+        mol = Molecule().from_adjacency_list(d["mol"],check_consistency=False,raise_atomtype_exception=False,raise_charge_exception=False)
+        for a,t in zip(mol.atoms,d["atomtypes"]):
+            a.atomtype = ATOMTYPES[t]
+        for datum,members in zip(datums,groups):
+            if members[0]["reaction"] == d["reaction"] and mol.copy(deep=True).is_isomorphic(datum.mol.copy(deep=True),check_labels=True):
+                members.append(d)
+                break
+        else:
+            datums.append(Datum(mol,d["value"]))
+            groups.append([d])
+    for datum,members in zip(datums,groups):
+        datum.value = float(np.mean([d["value"] for d in members]))
+        datum.weight = float(len(members))
+        datum.reaction = members[0]["reaction"]
+    return datums
+
+def get_atom_bond_metal_atomtypes():
+    """labels of the molecule atom types of the metal elements (Li is treated as an adsorbate atom, as in Pynta)"""
+    from ase.data import chemical_symbols
+    return [x for x in chemical_symbols[1:] if x in ATOMTYPES and x not in nonmetal_symbols and x != "Li"]
