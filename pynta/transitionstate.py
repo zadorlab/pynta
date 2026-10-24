@@ -1401,3 +1401,130 @@ def optimize_atom_bond_ts_guess(atoms,potentials,software="MACECalculator",softw
     return optimize_atom_bond_3D_initial_guess(atoms,potentials,software=software,software_kwargs=software_kwargs,fmax=fmax,
                                                steps=steps,opt_method=opt_method,trajectory=trajectory,guard_rails=False)
 
+def get_atom_bond_calculator(software,software_kwargs=None):
+    """an ASE calculator from a pynta software name and keyword arguments, or a calculator object passed through"""
+    if isinstance(software,str):
+        return to_ase_software(software,software_kwargs if software_kwargs else dict())
+    return software
+
+def get_atom_bond_reaction_displacement(reactant_atoms,product_atoms,product_to_reactant_map):
+    """
+    minimum image displacement of each atom from the reactant to the product geometry, in reactant atom order
+    """
+    disp = np.zeros((len(reactant_atoms),3))
+    for p,r in product_to_reactant_map.items():
+        disp[r] = get_mic_vectors(reactant_atoms,reactant_atoms.positions[r],[product_atoms.positions[p]])[0]
+    return disp
+
+def get_atom_bond_irc_dx(atoms,displacement,step=0.1):
+    """
+    Sella IRC step (mass weighted, A amu^0.5) giving a step of about step A for the atoms that move: step times the
+    square root of the effective mass of the reactant to product displacement (get_atom_bond_reaction_displacement),
+    sum(m |d|^2)/sum(|d|^2). Pynta's dx of 0.1 is meant for light atoms and makes IRCs of moving metal atoms stall at
+    the saddle point, while a step sized for the metal atoms overshoots when a light atom does most of the moving
+    """
+    d2 = np.sum(np.asarray(displacement)**2,axis=1)
+    return float(step*np.sqrt(np.sum(atoms.get_masses()*d2)/np.sum(d2)))
+
+def optimize_atom_bond_ts(guess,software="MACECalculator",software_kwargs=None,fmax=0.05,steps=500,trajectory=None):
+    """
+    optimize a transition state guess to a first order saddle point with Sella
+    returns the optimized ase Atoms object (with the constraints of guess) and whether the optimization converged
+    """
+    from sella import Sella
+    ts = guess.copy()
+    ts.set_constraint(guess.constraints)
+    ts.calc = get_atom_bond_calculator(software,software_kwargs)
+    converged = Sella(ts,order=1,trajectory=trajectory,logfile=None).run(fmax=fmax,steps=steps)
+    return ts,bool(converged)
+
+def run_atom_bond_ts_ircs(ts,dx,software="MACECalculator",software_kwargs=None,eta=1e-4,gamma=0.4,fmax=0.1,steps=500,
+                          relax_fmax=0.02,relax_steps=1000,trajectory_prefix=None):
+    """
+    forward and reverse IRCs from a transition state with Sella (IRC step dx, see get_atom_bond_irc_dx; eta and gamma
+    as in Pynta's IRC task), each endpoint then relaxed to a minimum (relax_fmax, tight enough that bonds near the
+    bonding cutoff settle before the endpoints are compared) with the constraints of ts
+    returns the relaxed forward and reverse endpoints (ase Atoms objects)
+    """
+    from sella import IRC
+    calc = get_atom_bond_calculator(software,software_kwargs)
+    ends = []
+    for direction in ("forward","reverse"):
+        a = ts.copy()
+        a.set_constraint(ts.constraints)
+        a.calc = calc
+        traj = trajectory_prefix+"_irc_"+direction+".traj" if trajectory_prefix else None
+        irc = IRC(a,trajectory=traj,dx=dx,eta=eta,gamma=gamma,logfile=None)
+        try:
+            irc.run(fmax=fmax,steps=steps,direction=direction)
+        except Exception as e:
+            logging.warning("{} IRC failed: {}".format(direction,e))
+        end = a.copy()
+        end.set_constraint(ts.constraints)
+        end.calc = calc
+        name_to_ase_opt("BFGS")(end,logfile=None).run(fmax=relax_fmax,steps=relax_steps)
+        ends.append(end)
+    return ends[0],ends[1]
+
+def get_atom_bond_mismatches_permuted(atoms,ref_atoms):
+    """
+    number of atom-bond graph bonds that differ between atoms and ref_atoms after mapping atoms onto ref_atoms by
+    get_min_displacement_map, so configurations that differ only by which of several identical atoms sits where
+    (ex: a neighbor moved into a vacancy) are the same
+    """
+    m = get_min_displacement_map(ref_atoms,atoms)
+    bonds = {tuple(sorted((m[i],m[j]))) for i,j in get_atom_bond_mol_bonds(atoms_to_atom_bond_mol(atoms))}
+    return len(bonds ^ get_atom_bond_mol_bonds(atoms_to_atom_bond_mol(ref_atoms)))
+
+def validate_atom_bond_ts(forward_end,reverse_end,reactant_atoms,product_atoms):
+    """
+    check whether the IRC endpoints of a transition state are the reactant and the product
+    endpoints are compared by their atom-bond graphs after mapping their atoms onto the reactant or product geometry by
+    minimum displacement (get_atom_bond_mismatches_permuted), so an endpoint with identical atoms exchanged still
+    matches, but an endpoint with the same bonding at a different (ex: symmetry equivalent) place does not, which is
+    reported separately ("isomorphic_to")
+    returns a dictionary with, for each endpoint ("forward", "reverse"), the number of bond mismatches with the reactant
+    and product, which it matches ("reactant", "product" or None) and which it is isomorphic to, whether both endpoints
+    are the same configuration ("same_endpoints", which can happen from a Sella bug) and "valid": one endpoint is the
+    reactant and the other the product
+    an endpoint matching neither is often an intermediate (the reaction happens in more than one step), which can be
+    checked by searching for transition states between it and the reactant and product
+    """
+    rmol = atoms_to_atom_bond_mol(reactant_atoms)
+    pmol = atoms_to_atom_bond_mol(product_atoms)
+    out = dict()
+    matches = []
+    for label,end in [("forward",forward_end),("reverse",reverse_end)]:
+        nr = get_atom_bond_mismatches_permuted(end,reactant_atoms)
+        np_ = get_atom_bond_mismatches_permuted(end,product_atoms)
+        match = "reactant" if nr == 0 else ("product" if np_ == 0 else None)
+        emol = atoms_to_atom_bond_mol(end)
+        #is_isomorphic can reorder the atoms of the Molecules it compares, so compare copies
+        iso = [name for name,mol in [("reactant",rmol),("product",pmol)] if emol.copy(deep=True).is_isomorphic(mol.copy(deep=True))]
+        matches.append(match)
+        out[label] = {"reactant_mismatches":nr,"product_mismatches":np_,"matches":match,"isomorphic_to":iso}
+    out["same_endpoints"] = get_atom_bond_mismatches_permuted(forward_end,reverse_end) == 0
+    out["valid"] = sorted(m for m in matches if m) == ["product","reactant"]
+    return out
+
+def run_and_validate_atom_bond_ts_ircs(ts,reactant_atoms,product_atoms,software="MACECalculator",software_kwargs=None,
+                                       product_to_reactant_map=None,dx_scales=(1.0,2.0,0.5),**irc_kwargs):
+    """
+    IRCs from a transition state (run_atom_bond_ts_ircs) validated against the reactant and product
+    (validate_atom_bond_ts), retried with the IRC step scaled by each of dx_scales in turn until the endpoints are the
+    reactant and product: Sella's IRCs from a correct saddle sometimes both end on the same side or stall, and a
+    different step usually fixes it. The step is get_atom_bond_irc_dx of the reactant to product displacement.
+    irc_kwargs are passed to run_atom_bond_ts_ircs (not dx)
+    returns the forward and reverse endpoints and the validation (with the "dx" used) of the first valid attempt, or
+    of the last attempt if none is valid
+    """
+    m = product_to_reactant_map if product_to_reactant_map is not None else get_atom_bond_reaction_map(reactant_atoms,product_atoms)
+    disp = get_atom_bond_reaction_displacement(reactant_atoms,product_atoms,m)
+    dx0 = get_atom_bond_irc_dx(reactant_atoms,disp)
+    for scale in dx_scales:
+        forward,reverse = run_atom_bond_ts_ircs(ts,dx0*scale,software=software,software_kwargs=software_kwargs,**irc_kwargs)
+        v = validate_atom_bond_ts(forward,reverse,reactant_atoms,product_atoms)
+        v["dx"] = dx0*scale
+        if v["valid"]:
+            break
+    return forward,reverse,v
