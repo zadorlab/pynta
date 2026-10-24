@@ -1308,3 +1308,86 @@ def load_atom_bond_stretch_sidt(tree_file=None):
     """the trained stretch factor SIDT (default atom_bond_ts_tree_file), ready for SIDTBondStretch"""
     return AtomBondStretchSIDT(nodes=read_nodes(tree_file if tree_file is not None else atom_bond_ts_tree_file),r_label=["","*o"])
 
+def get_atom_bond_interpolation(reactant_atoms,product_atoms,product_to_reactant_map,interpolation=0.5,method="idpp",
+                                nimages=9,seed=0):
+    """
+    geometry between a reactant and a product (reactant atom order, reactant constraints) at fraction interpolation
+    (0 the reactant, 1 the product): method "linear" interpolates positions (minimum image displacements), "idpp"
+    relaxes a band of nimages images with ASE's image dependent pair potential, which bends paths of atoms that would
+    pass through each other (ex: two atoms exchanging places), and returns the image closest to interpolation, the
+    band's middle images get a small random displacement (seed) so exactly head on exchanges are not stuck
+    """
+    from ase.mep.neb import NEB, idpp_interpolate
+    start = reactant_atoms.copy()
+    start.set_constraint(FixAtoms(indices=sorted(get_fixed_atom_indices(reactant_atoms))))
+    end = start.copy()
+    end.set_constraint(start.constraints)
+    for p,r in product_to_reactant_map.items():
+        end.positions[r] = reactant_atoms.positions[r] + get_mic_vectors(reactant_atoms,reactant_atoms.positions[r],[product_atoms.positions[p]])[0]
+    if method == "linear":
+        atoms = start.copy(); atoms.set_constraint(start.constraints)
+        atoms.positions = start.positions + interpolation*(end.positions-start.positions)
+        return atoms
+    images = [start] + [start.copy() for _ in range(nimages-2)] + [end]
+    for im in images[1:-1]:
+        im.set_constraint(start.constraints)
+    NEB(images).interpolate(method="linear")
+    rng = np.random.default_rng(seed)
+    free = [i for i in range(len(start)) if i not in get_fixed_atom_indices(reactant_atoms)]
+    for im in images[1:-1]:
+        im.positions[free] += rng.normal(scale=0.01,size=(len(free),3))
+    idpp_interpolate(images,traj=None,log=None,fmax=0.05,steps=500,mic=True)
+    k = int(round(interpolation*(nimages-1)))
+    atoms = images[k].copy(); atoms.set_constraint(start.constraints)
+    return atoms
+
+def get_atom_bond_ts_guess(reactant_atoms,product_atoms,product_to_reactant_map,stretch_model=None,k_bond=100.0,
+                           k_retention=10.0,k_nonbonded=1.0,retention_skin=0.4,repulsion_skin=0.7,interpolation=0.5,
+                           interpolation_method="idpp"):
+    """
+    Generate a transition state guess and the potentials for the harmonically forced optimization between a reactant
+    and a product geometry (optimized minima with the same atoms) mapped by product_to_reactant_map (see
+    get_atom_bond_reaction_map). The guess is in reactant atom order.
+
+    Like Pynta's site based TS guesses, every bond broken or formed in the reaction is pulled by a harmonic potential
+    (k_bond) toward its transition state length, its length in the configuration where it exists (reactant for broken
+    bonds, product for formed bonds) times the stretch factor from stretch_model (default HeuristicBondStretch, see
+    SIDTBondStretch). Bonds in both are held within bonding distance by one sided retention potentials and other atoms
+    are kept from bonding by a weak nonbonded repulsion. The starting geometry is between the reactant and product
+    (interpolation 0 is the reactant, 1 the product, see get_atom_bond_interpolation for interpolation_method).
+
+    Returns:
+        atoms: ase Atoms object with the starting geometry (reactant constraints)
+        potentials: dictionary of potentials for optimize_atom_bond_ts_guess (keyword arguments for SpringCalculator)
+        ts_mol: 2D transition state Molecule (get_atom_bond_ts_mol)
+        reacting_bonds: list of dictionaries for each broken or formed bond (reactant indices "ind1","ind2", "broken",
+            the length where the bond exists "d", the stretch factor "factor" and the transition state length "deq")
+    """
+    stretch_model = stretch_model if stretch_model is not None else HeuristicBondStretch()
+    reactant_mol = atoms_to_atom_bond_mol(reactant_atoms)
+    product_mol = atoms_to_atom_bond_mol(product_atoms)
+    ts_mol = get_atom_bond_ts_mol(reactant_mol,product_mol,product_to_reactant_map)
+    formed,kept,broken = get_atom_bond_changes(product_mol,reactant_mol,product_to_reactant_map)
+    p2r = product_to_reactant_map
+
+    atoms = get_atom_bond_interpolation(reactant_atoms,product_atoms,product_to_reactant_map,interpolation=interpolation,
+                                        method=interpolation_method)
+
+    reacting_bonds = []
+    broken_pairs = {tuple(sorted((p2r[a],p2r[b]))) for a,b in broken}
+    for pairs,is_broken in [(broken,True),(formed,False)]:
+        for pi,pj in sorted(pairs):
+            i,j = sorted((p2r[pi],p2r[pj]))
+            d = reactant_atoms.get_distance(i,j,mic=True) if is_broken else product_atoms.get_distance(pi,pj,mic=True)
+            factor = float(stretch_model(ts_mol,i,j,broken_pairs=broken_pairs))
+            reacting_bonds.append({"ind1":int(i),"ind2":int(j),"broken":is_broken,"d":float(d),"factor":factor,"deq":float(factor*d)})
+
+    radii = lambda i,j: covalent_radii[reactant_atoms.numbers[i]] + covalent_radii[reactant_atoms.numbers[j]]
+    kept_r = sorted(tuple(sorted((p2r[a],p2r[b]))) for a,b in kept)
+    potentials = {"atom_bond_potentials":[{"ind1":b["ind1"],"ind2":b["ind2"],"k":k_bond,"deq":b["deq"]} for b in reacting_bonds],
+                  "atom_repulsion_potentials":[],
+                  "atom_retention_potentials":[{"ind1":int(i),"ind2":int(j),"k":k_retention,"dmax":float(radii(i,j)+retention_skin)} for i,j in kept_r],
+                  "nonbonded_repulsion":{"k":k_nonbonded,"repulsion_skin":repulsion_skin,
+                                         "bonded_pairs":[[int(i),int(j)] for i,j in kept_r] + [[b["ind1"],b["ind2"]] for b in reacting_bonds]}}
+    return atoms,potentials,ts_mol,reacting_bonds
+
