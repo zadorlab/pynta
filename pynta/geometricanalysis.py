@@ -3015,6 +3015,91 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
 
     return atoms,potentials,mol_to_atoms_map
 
+def get_element_counts(symbols):
+    """dictionary of the number of each element in symbols"""
+    out = dict()
+    for s in symbols:
+        out[s] = out.get(s,0) + 1
+    return out
+
+def get_reference_slab_file(slab_dir):
+    """the structure file of a reference slab folder: slab.xyz, or slab_init.xyz if there is no slab.xyz, None if neither exists"""
+    for name in ["slab.xyz","slab_init.xyz"]:
+        if os.path.exists(os.path.join(slab_dir,name)):
+            return os.path.join(slab_dir,name)
+    return None
+
+def atom_bond_frozen_atoms_match(atoms,slab,cell_tol=1.0e-3,tol=0.1):
+    """
+    whether atoms and slab have the same frozen part: the same surface cell and fixed atoms (FixAtoms) of the same
+    elements at the same positions up to a rigid translation (minimum image, within tol), ex: the same frozen bottom
+    layers of a slab
+    """
+    fixed = sorted(get_fixed_atom_indices(atoms))
+    slab_fixed = sorted(get_fixed_atom_indices(slab))
+    if not np.allclose(slab.cell[:2],atoms.cell[:2],atol=cell_tol):
+        return False
+    if get_element_counts([atoms[i].symbol for i in fixed]) != get_element_counts([slab[i].symbol for i in slab_fixed]):
+        return False
+    if len(fixed) == 0:
+        return True
+    by_symbol = dict()
+    for j in slab_fixed:
+        by_symbol.setdefault(slab[j].symbol,[]).append(j)
+    p0 = atoms.positions[fixed[0]]
+    for j in by_symbol[atoms[fixed[0]].symbol]:
+        shift = slab.positions[j] - p0
+        if all(np.min(np.linalg.norm(get_mic_vectors(slab,atoms.positions[i]+shift,slab.positions[by_symbol[atoms[i].symbol]]),axis=1)) < tol
+               for i in fixed):
+            return True
+    return False
+
+def get_atom_bond_reference_problems(atoms,reference_slabs,tol=0.1):
+    """
+    degrees of freedom check for referencing a configuration (atoms) to reference slabs (ase Atoms objects): the
+    configuration's frozen part must be that of one of the reference slabs (atom_bond_frozen_atoms_match: the same
+    surface cell and fixed atoms of the same elements at the same positions up to a translation), so the same part of
+    the system is frozen and the vibrations of the free atoms of the configuration and reference slabs describe the
+    same region (get_free_atom_vibdata checks the vibrations cover every free atom)
+    returns a list of descriptions of the problems found (empty if there are none)
+    """
+    if any(atom_bond_frozen_atoms_match(atoms,slab,tol=tol) for slab in reference_slabs):
+        return []
+    fixed = get_element_counts([atoms[i].symbol for i in get_fixed_atom_indices(atoms)])
+    return ["the fixed atoms {} (their positions) or surface cell do not match the frozen atoms of any reference slab".format(fixed)]
+
+def rank_atom_bond_starting_points(mol,structures,slab_mols=None):
+    """
+    rank structures (ase Atoms objects, ex: input slabs and already optimized configurations) as starting points for
+    building a 3D initial guess of the 2D atom-bond Molecule mol with get_atom_bond_3D_initial_guess
+    only the structures whose element counts differ least from mol are considered (the mapping search can be very slow
+    between unrelated frameworks), these are ranked by that difference and then by get_atom_bond_slab_map_cost of their
+    best mapping (atoms to add, fixed atoms changing bonds, atoms below the slab mid-plane changing bonds, bond changes, ...)
+    slab_mols: optional list of the structures' atom-bond Molecules (atoms_to_atom_bond_mol), entries that are None are
+        filled in, so callers can reuse them (ex: when building guesses from the same structures)
+    returns a list of (rank key, index into structures) sorted from best to worst, structures that cannot be mapped are left out
+    """
+    if slab_mols is None:
+        slab_mols = [None]*len(structures)
+    mol_counts = get_element_counts([a.element.symbol for a in mol.atoms])
+    diffs = []
+    for atoms in structures:
+        c = get_element_counts(atoms.get_chemical_symbols())
+        diffs.append(sum(abs(mol_counts.get(s,0)-c.get(s,0)) for s in set(mol_counts) | set(c)))
+    min_diff = min(diffs,default=0)
+    ranked = []
+    for k,atoms in enumerate(structures):
+        if diffs[k] != min_diff:
+            continue
+        try:
+            if slab_mols[k] is None:
+                slab_mols[k] = atoms_to_atom_bond_mol(atoms)
+            mol_slab_map = get_atom_bond_slab_map(mol,atoms,slab_mol=slab_mols[k])
+            ranked.append(((diffs[k],)+tuple(get_atom_bond_slab_map_cost(mol,atoms,slab_mols[k],mol_slab_map)),k))
+        except Exception as e:
+            logging.warning("could not map the configuration onto starting point {}: {}".format(k,e))
+    return sorted(ranked)
+
 def get_guard_rail_potentials(atoms,potentials,retention_factor=1.0,retention_skin=0.4,only_formed=False):
     """
     potentials that only keep the bonding of mol: bond potentials (new bonds pulled to an estimated length) are
