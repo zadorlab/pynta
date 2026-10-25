@@ -2547,6 +2547,22 @@ def get_framework_hash(symbols,neighbors,removed=(),iterations=3):
         labels = {i:hash((labels[i],tuple(sorted(labels[j] for j in neighbors[i] if j in labels)))) for i in keep}
     return hash(tuple(sorted(labels.values())))
 
+def atom_bond_mols_isomorphic(mol1,mol2):
+    """
+    whether two atom-bond Molecules have the same connectivity (bond orders and labels ignored), the Molecules are
+    compared through connectivity copies so neither is reordered and get_framework_hash screens out most
+    non-isomorphic pairs first, since full isomorphism checks on metal lattices can be slow
+    """
+    syms1,syms2 = [a.element.symbol for a in mol1.atoms],[a.element.symbol for a in mol2.atoms]
+    if sorted(syms1) != sorted(syms2) or len(get_atom_bond_mol_bonds(mol1)) != len(get_atom_bond_mol_bonds(mol2)):
+        return False
+    if get_framework_hash(syms1,get_atom_bond_mol_neighbors(mol1)) != get_framework_hash(syms2,get_atom_bond_mol_neighbors(mol2)):
+        return False
+    m1,m2 = get_atom_bond_connectivity_mol(mol1),get_atom_bond_connectivity_mol(mol2)
+    for a in m1.atoms + m2.atoms:
+        a.label = ""
+    return m1.is_isomorphic(m2)
+
 def get_atom_bond_framework_maps(mol,slab_mol,max_removed=3):
     """
     find every isomorphism between the metal frameworks (metal atoms and the bonds between them) of mol and slab_mol
