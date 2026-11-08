@@ -538,6 +538,89 @@ class AtomBondTest(unittest.TestCase):
         for i in free_top:
             self.assertEqual(len(mol.atoms[i].bonds),9)
 
+    def test_atom_bond_cutoffs_and_valence(self):
+        #explicit cutoffs: covalent radii sum + 0.6 A, except metal-C (+0.42) and metal-N (+0.45)
+        self.assertAlmostEqual(get_atom_bond_cutoff("Cu","Cu"),2*covalent_radii[29]+0.6)
+        self.assertAlmostEqual(get_atom_bond_cutoff("O","Cu"),covalent_radii[8]+covalent_radii[29]+0.6)
+        self.assertAlmostEqual(get_atom_bond_cutoff("Cu","C"),covalent_radii[6]+covalent_radii[29]+0.42)
+        self.assertAlmostEqual(get_atom_bond_cutoff("N","Cu"),covalent_radii[7]+covalent_radii[29]+0.45)
+        self.assertAlmostEqual(get_atom_bond_cutoff("C","H"),covalent_radii[6]+covalent_radii[1]+0.6)
+        top = self.slab.positions[22]
+        #a C 0.3 A above the radii sum over a top atom is bonded to it, 0.5 A above it is not
+        for extra,bonded in [(0.3,True),(0.5,False)]:
+            a = self.slab.copy()
+            a += Atoms("C",positions=[top+[0,0,covalent_radii[6]+covalent_radii[29]+extra]])
+            self.assertEqual((22,self.nslab) in get_atom_bond_graph_bonds(a),bonded)
+        #an H bonded to a C has no metal bonds, however close (an agostic CH3 hydrogen), a lone H keeps them
+        a = self.slab.copy()
+        a += Atoms("CH",positions=[top+[0,0,1.95],top+[0.9,0.3,1.95-1.1*0.5]])
+        b = get_atom_bond_graph_bonds(a)
+        H = self.nslab+1
+        self.assertIn((self.nslab,H),b)
+        self.assertTrue(a.get_distance(22,H) < get_atom_bond_cutoff("Cu","H"))
+        self.assertFalse(any(H in p and min(p) < self.nslab for p in b))
+        self.assertIn((22,self.nslab),b)
+        #water fills O's valence with its H, so it is bonded to the surface by a van der Waals bond, within the vdW
+        #cutoff (radii sum + 0.68 A, past the 0.6 A of a covalent metal-O bond), and its H are not
+        self.assertAlmostEqual(get_atom_bond_cutoff("O","Cu",vdw=True),covalent_radii[8]+covalent_radii[29]+0.68)
+        O = self.nslab
+        for extra,bonded in [(0.3,True),(0.65,True),(0.75,False)]:
+            w = self.slab.copy()
+            z = covalent_radii[8]+covalent_radii[29]+extra
+            w += Atoms("OHH",positions=[top+[0,0,z],top+[0.76,0,z+0.6],top+[-0.76,0,z+0.6]])
+            b = get_atom_bond_graph_bonds(w)
+            self.assertEqual([p for p in b if O in p],[(22,O),(O,O+1),(O,O+2)] if bonded else [(O,O+1),(O,O+2)])
+            if bonded:
+                mol = atoms_to_atom_bond_mol(w)
+                self.assertEqual(mol.get_bond(mol.atoms[22],mol.atoms[O]).order,0) #vdW
+                self.assertTrue(mol.get_bond(mol.atoms[O],mol.atoms[O+1]).is_single())
+        #the saturated C of a CH3O bonded through its O gets no van der Waals bond, however close
+        m = self.slab.copy()
+        m += Atoms("OCHHH",positions=[top+[0,0,1.9],top+[1.6,0,2.2],top+[2.3,0,3.0],top+[1.6,1.0,1.8],top+[1.6,-1.0,1.8]])
+        self.assertTrue(m.get_distance(22,O+1) < get_atom_bond_cutoff("C","Cu",vdw=True))
+        self.assertFalse(any(O+1 in p and min(p) < O for p in get_atom_bond_graph_bonds(m)))
+        #a saturated atom with lone pairs gets its van der Waals bond even when its adsorbate is bonded elsewhere (the N of
+        #an NH2CH2O bonded through its O)
+        am = self.slab.copy()
+        Npos = self.slab.positions[24]+[0,0,covalent_radii[7]+covalent_radii[29]+0.3]
+        am += Atoms("OCNHHHH",positions=[top+[0,0,1.9],Npos+[-1.0,0,0.9],Npos,Npos+[0.5,0.8,0.3],Npos+[0.5,-0.8,0.3],
+                                          Npos+[-1.0,0.9,1.4],Npos+[-1.0,-0.9,1.4]])
+        b = get_atom_bond_graph_bonds(am)
+        self.assertIn((22,O),b)
+        self.assertIn((24,O+2),b)
+        mol = atoms_to_atom_bond_mol(am)
+        self.assertEqual(mol.get_bond(mol.atoms[24],mol.atoms[O+2]).order,0)
+        mol = atoms_to_atom_bond_mol(self.OH) #OH has a free valence: covalent bonds to its hollow site
+        self.assertEqual(len(mol.atoms[self.nslab].bonds),4)
+        self.assertTrue(all(bd.order > 0 for bd in mol.atoms[self.nslab].bonds.values()))
+
+    def test_atom_bond_cutoff_margin(self):
+        #a C 0.03 A past its cutoff over a top atom is a borderline contact: not bonded, but the structure matches the
+        #Molecule with the bond (and the one without it), a C 0.2 A past it matches only the Molecule without it
+        top = self.slab.positions[22]
+        cut = get_atom_bond_cutoff("Cu","C")
+        def place(extra):
+            a = self.slab.copy()
+            a += Atoms("C",positions=[top+[0,0,cut+extra]])
+            return a
+        bonded_mol = atoms_to_atom_bond_mol(place(-0.3))
+        free_mol = atoms_to_atom_bond_mol(place(1.0))
+        near,far = place(0.03),place(0.2)
+        self.assertEqual(get_atom_bond_borderline_bonds(near),[(22,self.nslab)])
+        self.assertEqual(get_atom_bond_borderline_bonds(far),[])
+        self.assertEqual(get_atom_bond_borderline_bonds(near,margin=0.0),[])
+        self.assertNotIn((22,self.nslab),get_atom_bond_graph_bonds(near))
+        self.assertTrue(atoms_match_atom_bond_mol(near,bonded_mol))
+        self.assertTrue(atoms_match_atom_bond_mol(near,free_mol))
+        self.assertFalse(atoms_match_atom_bond_mol(near,bonded_mol,margin=0.0))
+        self.assertFalse(atoms_match_atom_bond_mol(far,bonded_mol))
+        self.assertTrue(atoms_match_atom_bond_mol(far,free_mol))
+        #mapped comparisons leave the borderline contact out with a margin
+        identity = {i:i for i in range(len(near))}
+        self.assertEqual(get_atom_bond_mismatches(near,bonded_mol,identity),([(22,self.nslab)],[]))
+        self.assertEqual(get_atom_bond_mismatches(near,bonded_mol,identity,margin=0.05),([],[]))
+        self.assertEqual(get_atom_bond_mismatches(far,bonded_mol,identity,margin=0.05),([(22,self.nslab)],[]))
+
     def test_resolve_atom_bond_mol_bond_orders(self):
         #the adsorbate bonds get the orders Pynta's site based Molecules would have, each metal bond the site bond's order
         O = self.slab.copy()
@@ -645,7 +728,16 @@ class AtomBondTest(unittest.TestCase):
         self.assertTrue(any("below the slab" in m for m in logs.output))
         #normal adsorption is not flagged
         atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(atoms_to_atom_bond_mol(self.OH),self.slab)
-        self.assertEqual(atoms.info["placed_below_slab"],[])
+        self.assertNotIn("placed_below_slab",atoms.info)
+        #the guess keeps the slab's periodicity through writing and reading (an empty info list used to corrupt the extxyz header)
+        import tempfile
+        from ase.io import write, read
+        slab = self.slab.copy()
+        slab.pbc = (True,True,False)
+        atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(atoms_to_atom_bond_mol(self.OH),slab)
+        with tempfile.NamedTemporaryFile(suffix=".xyz") as f:
+            write(f.name,atoms)
+            self.assertEqual(list(read(f.name).pbc),[True,True,False])
 
     def test_get_atom_bond_3D_initial_guess_adsorption(self):
         mol = atoms_to_atom_bond_mol(self.OH)
@@ -749,6 +841,36 @@ class AtomBondTest(unittest.TestCase):
         self.assertEqual(len(atom_bond_potentials),1)
         self.assertTrue(np.all(atoms.positions[self.nslab:,2] > np.max(self.slab.positions[:,2])+2.0))
         self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+
+    def test_get_atom_bond_3D_initial_guess_fragment_conformer(self):
+        #CH3O bonded through O to a hollow site and gas phase CH2O are placed as RDKit conformers: sensible C-H bonds and
+        #angles, no H-H contacts, and the CH3O O bonded to the surface
+        n = self.nslab
+        ch3o = self.slab.copy()
+        ase.build.add_adsorbate(ch3o,"O",1.3,"fcc")
+        o = ch3o.positions[-1]
+        ch3o.extend(Atoms("CH3",positions=[o+[0,0,1.43],o+[1.03,0,1.79],o+[-0.51,0.89,1.79],o+[-0.51,-0.89,1.79]]))
+        ch2o = self.slab.copy()
+        ch2o.extend(Atoms("COH2",positions=[[0,0,15.0],[1.21,0,15.0],[-0.58,0.94,15.0],[-0.58,-0.94,15.0]]))
+        for target,H_C in ((ch3o,3),(ch2o,2)):
+            mol = atoms_to_atom_bond_mol(target)
+            C = [k for k in range(n,len(mol.atoms)) if mol.atoms[k].element.symbol == "C"][0]
+            Hs = [k for k in range(n,len(mol.atoms)) if mol.atoms[k].element.symbol == "H"]
+            atoms,potentials,mol_to_atoms_map = get_atom_bond_3D_initial_guess(mol,self.slab)
+            self.assertEqual(get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map),([],[]))
+            c,hs = mol_to_atoms_map[C],[mol_to_atoms_map[k] for k in Hs]
+            self.assertEqual(len(hs),H_C)
+            for h in hs:
+                self.assertAlmostEqual(atoms.get_distance(c,h,mic=True),1.1,delta=0.05)
+            for h1,h2 in itertools.combinations(hs,2):
+                self.assertGreater(atoms.get_distance(h1,h2,mic=True),1.6)
+                self.assertGreater(atoms.get_angle(h1,c,h2,mic=True),100.0)
+            self.assertTrue(np.all(atoms.positions[n:,2] > np.max(self.slab.positions[:,2])))
+        #the conformer of the fragment on its own: bonds to atoms outside it are radical electrons
+        mol = atoms_to_atom_bond_mol(ch3o)
+        conf = get_atom_bond_fragment_conformer(mol,list(range(n,n+5)))
+        self.assertEqual(conf.shape,(5,3))
+        self.assertAlmostEqual(np.linalg.norm(conf[0]-conf[1]),1.4,delta=0.1)
 
     def test_optimize_atom_bond_3D_initial_guess(self):
         OplusH_near = self.slab.copy() #O and H in neighboring fcc sites

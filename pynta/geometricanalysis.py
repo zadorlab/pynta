@@ -1314,6 +1314,124 @@ def get_adsorbate_energies(ad_path,atom_corrections=None,include_zpe=True,sidt_f
 
     return Es,thermos,fs
 
+def get_metal_nearest_neighbor_distance(atoms):
+    """
+    the nearest neighbor distance between metal atoms in atoms (the median over the metal atoms of the minimum image
+    distance to their nearest metal neighbor, so adatoms, vacancies and steps do not shift it), None without at least two
+    metal atoms
+    """
+    metals = [i for i in range(len(atoms)) if atoms[i].symbol not in nonmetal_symbols]
+    if len(metals) < 2:
+        return None
+    pos = atoms.positions[metals]
+    vecs,_ = find_mic((pos[None,:,:]-pos[:,None,:]).reshape(-1,3),atoms.cell,atoms.pbc)
+    dist = np.linalg.norm(vecs,axis=1).reshape(len(metals),len(metals))
+    np.fill_diagonal(dist,np.inf)
+    return float(np.median(dist.min(axis=1)))
+
+def get_metal_distances(atoms):
+    """minimum image distances between every pair of metal atoms in atoms (the upper triangle, unsorted)"""
+    metals = [i for i in range(len(atoms)) if atoms[i].symbol not in nonmetal_symbols]
+    pos = atoms.positions[metals]
+    vecs,_ = find_mic((pos[None,:,:]-pos[:,None,:]).reshape(-1,3),atoms.cell,atoms.pbc)
+    dist = np.linalg.norm(vecs,axis=1).reshape(len(metals),len(metals))
+    return dist[np.triu_indices(len(metals),k=1)]
+
+def get_colored_vibration_cutoff(structures,window=(1.05,1.5),min_gap=0.03,warn_gap=0.1):
+    """
+    the default colored finite difference cutoff (Angstrom) for a structure or list of structures (ex: a run's input
+    slabs): the middle of the largest gap in their metal-metal distances, in units of each structure's metal nearest
+    neighbor distance (get_metal_nearest_neighbor_distance), between window[0] and window[1] times it, times the median
+    nearest neighbor distance; for pure fcc and hcp metals this is about 1.21 (keeping the first neighbor shell), for bcc
+    about 1.39 (keeping the first two shells, which are close), and in alloys it follows the actual gap between the
+    shells, which size mismatch and local relaxation can narrow
+    raises a ValueError if the structures have no metal atoms or the largest gap is narrower than min_gap (in units of
+    the nearest neighbor distance), then the shells are not clearly separated and a cutoff should be given, and logs a
+    warning if it is narrower than warn_gap (ex: strongly size mismatched alloys), when structures relaxing differently
+    could have pairs on the other side of the cutoff
+    """
+    structures = [structures] if isinstance(structures,Atoms) else list(structures)
+    nns = []
+    ratios = []
+    for atoms in structures:
+        nn = get_metal_nearest_neighbor_distance(atoms)
+        if nn is None:
+            continue
+        nns.append(nn)
+        ratios.extend(get_metal_distances(atoms)/nn)
+    if len(nns) == 0:
+        raise ValueError("the colored vibration cutoff needs metal atoms to set it from their neighbor shells, give a cutoff")
+    ratios = np.sort(np.array(ratios))
+    best = None
+    for lo,hi in zip(ratios[:-1],ratios[1:]):
+        mid = 0.5*(lo+hi)
+        if window[0] <= mid <= window[1] and (best is None or hi-lo > best[1]-best[0]):
+            best = (lo,hi)
+    if best is None or best[1]-best[0] < min_gap:
+        raise ValueError("the metal neighbor shells are not clearly separated between {} and {} times the nearest neighbor distance "
+                         "(largest gap {:.3f}), give a colored vibration cutoff".format(window[0],window[1],0.0 if best is None else best[1]-best[0]))
+    if best[1]-best[0] < warn_gap:
+        logging.warning("the metal neighbor shells are only {:.3f} times the nearest neighbor distance apart around the colored vibration "
+                        "cutoff, structures relaxing differently could have pairs on the other side of it, consider checking the cutoff "
+                        "or giving one".format(best[1]-best[0]))
+    return float(0.5*(best[0]+best[1])*np.median(nns))
+
+def get_colored_vibration_groups(atoms,indices,cutoff):
+    """
+    groups of the vibrating atoms that colored finite differences displace together (a Curtis-Powell-Reid style
+    distance-2 coloring of the graph connecting vibrating atoms within cutoff, minimum image): every vibrating atom is
+    within cutoff of at most one atom of each group, so the force changes from displacing a whole group give the Hessian
+    columns of every atom in it, couplings beyond cutoff are neglected
+    atoms: ase Atoms object, indices: indices of the vibrating atoms (ex: the free atoms)
+    returns the list of groups (lists of positions in indices) and the boolean matrix of vibrating atoms within cutoff of
+    each other (including themselves)
+    """
+    pos = atoms.positions[indices]
+    vecs,_ = find_mic((pos[None,:,:]-pos[:,None,:]).reshape(-1,3),atoms.cell,atoms.pbc)
+    neighbors = np.linalg.norm(vecs,axis=1).reshape(len(indices),len(indices)) <= cutoff
+    conflicts = (neighbors.astype(int) @ neighbors.astype(int)) > 0 #share a neighbor (or are neighbors)
+    colors = -np.ones(len(indices),dtype=int)
+    for i in np.argsort(-neighbors.sum(axis=1),kind="stable"): #greedy, most connected atoms first
+        used = set(colors[conflicts[i]])
+        c = 0
+        while c in used:
+            c += 1
+        colors[i] = c
+    return [[int(i) for i in np.where(colors == c)[0]] for c in range(colors.max()+1)],neighbors
+
+def get_colored_displacements(atoms,indices,groups,delta=0.01):
+    """
+    the displaced structures of colored finite differences: for each group (get_colored_vibration_groups), Cartesian
+    direction and sign every atom of the group is moved by +/-delta
+    returns a list of ((group number, direction, sign), displaced ase Atoms object)
+    """
+    out = []
+    for g,group in enumerate(groups):
+        for d in range(3):
+            for sign in (1,-1):
+                a = atoms.copy()
+                a.positions[[indices[i] for i in group],d] += sign*delta
+                out.append(((g,d,sign),a))
+    return out
+
+def assemble_colored_hessian(forces,indices,groups,neighbors,delta=0.01):
+    """
+    the Hessian (eV/A^2, 3n x 3n over the vibrating atoms, symmetrized) from the forces of the colored finite
+    difference displacements: forces maps (group number, direction, sign) to the forces (N x 3, every atom) of that
+    displaced structure (see get_colored_displacements), the central difference of each group's displacement gives, for
+    each vibrating atom, its coupling to the one group atom within cutoff of it (couplings beyond cutoff are zero)
+    """
+    n = len(indices)
+    H = np.zeros((3*n,3*n))
+    for g,group in enumerate(groups):
+        for d in range(3):
+            col = -(np.asarray(forces[(g,d,1)])[indices]-np.asarray(forces[(g,d,-1)])[indices]).reshape(-1)/(2*delta)
+            for j in range(n):
+                displaced = [i for i in group if neighbors[j,i]]
+                if displaced:
+                    H[3*j:3*j+3,3*displaced[0]+d] = col[3*j:3*j+3]
+    return 0.5*(H+H.T)
+
 def get_vibdata(dopt,dvib,nslab,gas_phase=False):
     xyz = read(dopt)
     if not gas_phase:
@@ -2278,19 +2396,135 @@ def make_atom_bond_mol(symbols,bonds):
             mol.add_bond(Bond(mol.atoms[i],mol.atoms[j],1.0))
     return mol
 
+#bonding cutoffs of atom-bond graphs: two atoms are bonded when closer than the sum of their covalent radii (ase.data)
+#plus an offset (A), atom_bond_cutoff_offset by default (the 0.6 A ase's Analysis allowed through its neighbor list's
+#default 0.3 A skin per atom) and atom_bond_metal_cutoff_offsets for a metal and the given adsorbate element: the
+#offsets sit in the gaps between bonded and nonbonded distances of MACE-MH-1 optimized configurations (bonded
+#metal-C and metal-N distances end about 0.2 A above the radii sum and nonbonded ones start about 0.5 A above it).
+#An adsorbate atom with lone pairs whose valence is filled by other adsorbate atoms (ex: the O of H2O, the N of NH3) is
+#bonded to metal atoms closer than the radii sum plus atom_bond_vdw_cutoff_offset, a van der Waals bond (its order resolved to
+#vdW by resolve_atom_bond_mol_bond_orders): such atoms bound on top sites sit 0.1-0.5 A above the radii sum while
+#physisorbed ones (ex: CH3OH's O on Cu) and the saturated atoms of chemisorbed adsorbates (ex: the C of CH3O) are
+#0.8 A or more above it
+atom_bond_cutoff_offset = 0.6
+atom_bond_metal_cutoff_offsets = {"C": 0.42, "N": 0.45}
+atom_bond_vdw_cutoff_offset = 0.68
+#distances within atom_bond_cutoff_margin (A) of their cutoff are borderline contacts, bonded or not: a structure matches a
+#target atom-bond graph if flipping some of its borderline contacts gives that graph (atoms_match_atom_bond_mol), since
+#a relaxation of a few hundredths of an A or meV (ex: a metal-metal distance next to an adatom or vacancy) can move
+#them across the cutoff
+atom_bond_cutoff_margin = 0.05
+
+def get_atom_bond_cutoff(sym1,sym2,vdw=False):
+    """
+    the distance (A) below which atoms of elements sym1 and sym2 are bonded in atom-bond graphs, if vdw the van der
+    Waals bond cutoff of a valence saturated adsorbate atom and a metal atom
+    """
+    offset = atom_bond_cutoff_offset
+    if (sym1 in nonmetal_symbols) != (sym2 in nonmetal_symbols):
+        offset = atom_bond_vdw_cutoff_offset if vdw else atom_bond_metal_cutoff_offsets.get(sym1 if sym1 in nonmetal_symbols else sym2,
+                                                                                            atom_bond_cutoff_offset)
+    return covalent_radii[atomic_numbers[sym1]] + covalent_radii[atomic_numbers[sym2]] + offset
+
+def get_atom_bond_graph_bonds(atoms,cutoff_shift=0.0):
+    """
+    the bonds (sorted index pairs i < j) of the atom-bond graph of atoms: pairs closer than get_atom_bond_cutoff, with
+    periodic images (the minimum over images), with valence rules for the bonds between adsorbate (nonmetal) and metal
+    atoms, adsorbate-adsorbate bonds taking priority: an adsorbate atom whose bonds to other adsorbate atoms fill its
+    valence (atom_bond_valences) is bonded to metal atoms only by van der Waals (dative) bonds, within the vdw cutoff
+    (get_atom_bond_cutoff with vdw), if it has lone pairs (atom_bond_lone_pairs: ex: the O of H2O, the N of NH3 or of an
+    amine group of an adsorbate bonded elsewhere), and not at all if it has none (ex: the C of a CH3O bonded through its
+    O, an agostic C-H...metal contact of a CH3, which is bonded through its C as in Pynta's site based Molecules)
+    cutoff_shift (A) is added to every cutoff (see get_atom_bond_borderline_bonds)
+    """
+    from ase.neighborlist import neighbor_list
+    syms = atoms.get_chemical_symbols()
+    elements = sorted(set(syms))
+    cutoffs = {(a,b): get_atom_bond_cutoff(a,b)+cutoff_shift for a in elements for b in elements}
+    vdw_cutoffs = {(a,b): get_atom_bond_cutoff(a,b,vdw=True)+cutoff_shift for a in elements for b in elements}
+    pairs = []
+    if len(atoms) > 1:
+        I,J,D = neighbor_list("ijd",atoms,max(max(cutoffs.values()),max(vdw_cutoffs.values())))
+        pairs = [(int(i),int(j),d) for i,j,d in zip(I,J,D) if i < j]
+    ads = [sym in nonmetal_symbols for sym in syms]
+    count = [0]*len(atoms)
+    bonds = set()
+    for i,j,d in pairs:
+        if ads[i] and ads[j] and d < cutoffs[(syms[i],syms[j])] and (i,j) not in bonds:
+            bonds.add((i,j))
+            count[i] += 1
+            count[j] += 1
+    saturated = [ads[i] and syms[i] in atom_bond_valences and count[i] >= atom_bond_valences[syms[i]] for i in range(len(atoms))]
+    for i,j,d in pairs:
+        if ads[i] and ads[j]:
+            continue
+        if not ads[i] and not ads[j]:
+            if d < cutoffs[(syms[i],syms[j])]:
+                bonds.add((i,j))
+            continue
+        a = i if ads[i] else j
+        if not saturated[a]:
+            if d < cutoffs[(syms[i],syms[j])]:
+                bonds.add((i,j))
+        elif atom_bond_lone_pairs.get(syms[a],0) > 0 and d < vdw_cutoffs[(syms[i],syms[j])]:
+            bonds.add((i,j))
+    return sorted(bonds)
+
+def get_atom_bond_borderline_bonds(atoms,margin=atom_bond_cutoff_margin):
+    """
+    the pairs (sorted index pairs i < j) of atoms whose bonding in the atom-bond graph changes when every cutoff moves by
+    up to margin (A) either way: the bonds with every cutoff margin larger that are not bonds with every cutoff margin
+    smaller and vice versa (the valence rule can drop a metal bond when a cutoff grows)
+    """
+    if not margin:
+        return []
+    return sorted(set(get_atom_bond_graph_bonds(atoms,margin)) ^ set(get_atom_bond_graph_bonds(atoms,-margin)))
+
+def get_atom_bond_matching_bonds(atoms,mol,margin=atom_bond_cutoff_margin,max_borderline=8):
+    """
+    the bonds (sorted index pairs) of the structure atoms that give the connectivity of the atom-bond Molecule mol
+    (atom_bond_mols_isomorphic): its atom-bond graph bonds with some of its borderline contacts
+    (get_atom_bond_borderline_bonds with margin) flipped, fewest flips first, or None if no flips do; a structure with
+    more than max_borderline borderline contacts has to match without flips
+    """
+    syms = atoms.get_chemical_symbols()
+    bonds = set(get_atom_bond_graph_bonds(atoms))
+    if atom_bond_mols_isomorphic(make_atom_bond_mol(syms,sorted(bonds)),mol):
+        return sorted(bonds)
+    borderline = get_atom_bond_borderline_bonds(atoms,margin)
+    if not borderline or len(borderline) > max_borderline:
+        return None
+    n = len(get_atom_bond_mol_bonds(mol))
+    for k in range(1,len(borderline)+1):
+        for flip in itertools.combinations(borderline,k):
+            b = bonds ^ set(flip)
+            if len(b) == n and atom_bond_mols_isomorphic(make_atom_bond_mol(syms,sorted(b)),mol):
+                return sorted(b)
+    return None
+
+def atoms_match_atom_bond_mol(atoms,mol,margin=atom_bond_cutoff_margin,max_borderline=8):
+    """
+    whether the structure atoms has the connectivity of the atom-bond Molecule mol up to borderline contacts
+    (get_atom_bond_matching_bonds)
+    """
+    return get_atom_bond_matching_bonds(atoms,mol,margin=margin,max_borderline=max_borderline) is not None
+
 def atoms_to_atom_bond_mol(atoms,bond_orders=True):
     """
     convert a 3D ase Atoms object into a 2D atom-bond Molecule object in which every atom
     (including every metal atom) is represented explicitly
-    bonding is determined by ase's Analysis(atoms).adjacency_matrix[0] so bonds across periodic
-    boundaries are included
+    bonding is determined by get_atom_bond_graph_bonds (explicit per element pair cutoffs, bonds across periodic
+    boundaries included, and the valence rule)
     if bond_orders the adsorbate bond orders, lone pairs and atom types are resolved with
-    resolve_atom_bond_mol_bond_orders, otherwise all bonds are single
+    resolve_atom_bond_mol_bond_orders and, of its resonance forms, the one that best follows the bond lengths is used
+    (choose_atom_bond_resonance_form), otherwise all bonds are single
     mol.atoms[i] corresponds to atoms[i]
     """
-    adj = Analysis(atoms).adjacency_matrix[0]
-    mol = make_atom_bond_mol(atoms.get_chemical_symbols(),zip(*adj.nonzero()))
-    return resolve_atom_bond_mol_bond_orders(mol) if bond_orders else mol
+    mol = make_atom_bond_mol(atoms.get_chemical_symbols(),get_atom_bond_graph_bonds(atoms))
+    if not bond_orders:
+        return mol
+    mol = resolve_atom_bond_mol_bond_orders(mol)
+    return choose_atom_bond_resonance_form(get_atom_bond_resonance_forms(mol),atoms)
 
 atom_bond_lone_pairs = {"N":1,"P":1,"O":2,"S":2,"F":3,"Cl":3,"Br":3,"I":3,"C":0,"Si":0,"H":0,"Li":0}
 atom_bond_valences = {"N":3,"P":3,"O":2,"S":2,"F":1,"Cl":1,"Br":1,"I":1,"C":4,"Si":4,"H":1,"Li":1}
@@ -2357,6 +2591,105 @@ def resolve_atom_bond_mol_bond_orders(mol):
     mol.update_multiplicity()
     return mol
 
+def get_atom_bond_resonance_forms(mol,max_forms=64):
+    """
+    the resonance forms of a resolved atom-bond Molecule (resolve_atom_bond_mol_bond_orders): every assignment of the
+    orders of its adsorbate-adsorbate bonds (1 to 3) and of the surface bond order of each surface bonded adsorbate atom
+    (vdW, 0, to 3, shared by all of its metal bonds) that keeps every adsorbate atom's total bond order, so its lone
+    pairs, radicals and charge stay valid, ex: the two O of a bidentate formate exchanging the C=O double bond and the
+    covalent surface bond, or a side-on CO as C=O with a vdW O-surface bond or C-O with both atoms bonded; reaction
+    bonds (order "R") and metal-metal bonds are kept
+    returns a list of Molecule copies with mol's own assignment first, at most max_forms
+    """
+    inds = {a:k for k,a in enumerate(mol.atoms)}
+    ads = [k for k,a in enumerate(mol.atoms) if a.element.symbol in nonmetal_symbols]
+    variables,total = [],{k: 0.0 for k in ads}
+    for bd in mol.get_all_edges():
+        i,j = sorted((inds[bd.atom1],inds[bd.atom2]))
+        if i in total and j in total and not bd.is_reaction_bond():
+            variables.append(("bond",(i,j),bd.order))
+            total[i] += bd.order
+            total[j] += bd.order
+    for k in ads:
+        orders = [bd.order for nbr,bd in mol.atoms[k].edges.items() if nbr.element.symbol not in nonmetal_symbols and not bd.is_reaction_bond()]
+        if orders:
+            variables.append(("site",(k,),orders[0]))
+            total[k] += orders[0]
+    remaining = {k: sum(1 for v in variables if k in v[1]) for k in ads}
+    assignments = []
+    def search(n,partial,assignment):
+        if len(assignments) >= max_forms:
+            return
+        if n == len(variables):
+            assignments.append(list(assignment))
+            return
+        kind,atoms,_ = variables[n]
+        for k in atoms:
+            remaining[k] -= 1
+        for order in ((1.0,2.0,3.0) if kind == "bond" else (0.0,1.0,2.0,3.0)):
+            ok = True
+            for k in atoms:
+                left = total[k]-partial[k]-order
+                if left < -1e-6 or left > 3.0*remaining[k]+1e-6:
+                    ok = False
+            if not ok:
+                continue
+            for k in atoms:
+                partial[k] += order
+            assignment.append(order)
+            search(n+1,partial,assignment)
+            assignment.pop()
+            for k in atoms:
+                partial[k] -= order
+        for k in atoms:
+            remaining[k] += 1
+    search(0,{k: 0.0 for k in ads},[])
+    own = [v[2] for v in variables]
+    forms = [mol.copy(deep=True)]
+    for assignment in assignments:
+        if all(abs(a-b) < 1e-6 for a,b in zip(assignment,own)):
+            continue
+        m = mol.copy(deep=True)
+        for (kind,atoms,_),order in zip(variables,assignment):
+            if kind == "bond":
+                m.get_bond(m.atoms[atoms[0]],m.atoms[atoms[1]]).order = order
+            else:
+                for nbr,bd in m.atoms[atoms[0]].edges.items():
+                    if nbr.element.symbol not in nonmetal_symbols and not bd.is_reaction_bond():
+                        bd.order = order
+        m.update_multiplicity()
+        forms.append(m)
+    return forms[:max_forms]
+
+def choose_atom_bond_resonance_form(forms,atoms):
+    """
+    of the resonance forms (get_atom_bond_resonance_forms) of the atom-bond Molecule of the structure atoms (same atom
+    order), the one whose bond orders best follow its bond lengths: the largest sum over adsorbate bonds of order times
+    (sum of the covalent radii)/length, with each surface bonded adsorbate atom's surface bond order weighted by the
+    mean over its metal bonds, so higher orders go to the shorter bonds (ex: the covalent surface bond of a bidentate
+    formate to the O closer to the surface)
+    """
+    if len(forms) == 1:
+        return forms[0]
+    def score(mol):
+        inds = {a:k for k,a in enumerate(mol.atoms)}
+        total = 0.0
+        site = {}
+        for bd in mol.get_all_edges():
+            i,j = inds[bd.atom1],inds[bd.atom2]
+            si,sj = atoms[i].symbol in nonmetal_symbols,atoms[j].symbol in nonmetal_symbols
+            if not (si or sj) or bd.is_reaction_bond():
+                continue
+            short = (covalent_radii[atoms.numbers[i]]+covalent_radii[atoms.numbers[j]])/atoms.get_distance(i,j,mic=True)
+            if si and sj:
+                total += bd.order*short
+            else:
+                site.setdefault(i if si else j,[]).append((bd.order,short))
+        for k,v in site.items():
+            total += v[0][0]*np.mean([x[1] for x in v])
+        return total
+    return max(forms,key=score)
+
 def get_atom_bond_connectivity_mol(mol):
     """
     copy of an atom-bond Molecule with only its connectivity: every bond single, no lone pairs and labels kept
@@ -2365,6 +2698,19 @@ def get_atom_bond_connectivity_mol(mol):
     out = make_atom_bond_mol([a.element.symbol for a in mol.atoms],get_atom_bond_mol_bonds(mol))
     for a,b in zip(out.atoms,mol.atoms):
         a.label = b.label
+    return out
+
+def get_atom_bond_reaction_skeleton(mol):
+    """
+    copy of a transition state atom-bond Molecule (get_atom_bond_ts_mol) with only its connectivity and its reaction
+    bonds: reaction bonds (order "R") kept, every other bond single, no lone pairs and labels kept, so comparisons do not
+    depend on which resonance form (get_atom_bond_resonance_forms) its bond orders were resolved to
+    """
+    out = get_atom_bond_connectivity_mol(mol)
+    inds = {a:k for k,a in enumerate(mol.atoms)}
+    for bd in mol.get_all_edges():
+        if bd.is_reaction_bond():
+            out.get_bond(out.atoms[inds[bd.atom1]],out.atoms[inds[bd.atom2]]).set_order_str("R")
     return out
 
 def get_atom_bond_mol_bonds(mol):
@@ -2508,6 +2854,8 @@ def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
     number of slab atoms below the slab mid-plane involved in bond changes, number of bonds formed or broken
     between mapped atoms, total slab distance between atoms that must form bonds,
     minus the average height of the slab atoms involved in bond changes)
+    slab atoms left out of the mapping (removed, ex: for a vacancy) and their neighbors count as involved in bond changes,
+    so a removal is placed away from fixed atoms and the bottom of the slab like any other change
     the height terms keep changes on the top (+z) side of slabs whose top and bottom have the same bonding, the
     average height only breaks ties so it cannot pick a mapping that moves a different atom farther
     """
@@ -2518,6 +2866,11 @@ def get_atom_bond_slab_map_cost(mol,slab,slab_mol,mol_slab_map):
     for i,j in get_atom_bond_mol_bonds(mol):
         if (i in mol_slab_map) != (j in mol_slab_map):
             changed.add(mol_slab_map[i] if i in mol_slab_map else mol_slab_map[j])
+    #slab atoms that are removed and the atoms they were bonded to
+    removed = set(range(len(slab_mol.atoms))) - set(mol_slab_map.values())
+    if removed:
+        slab_neighbors = get_atom_bond_mol_neighbors(slab_mol)
+        changed |= removed | {j for i in removed for j in slab_neighbors[i]}
     nchanges = len(formed) + len(broken)
     formed_dist = sum(slab.get_distance(mol_slab_map[i],mol_slab_map[j],mic=True) for i,j in formed)
 
@@ -2585,6 +2938,21 @@ def get_atom_bond_framework_maps(mol,slab_mol,max_removed=3):
     slab_nbrs = get_atom_bond_mol_neighbors(slab_framework)
 
     diff = len(mol_inds) - len(slab_inds)
+    #metal atoms added on top (adatoms, islands) have fewer metal neighbors than any atom of the slab framework, when they
+    #account for all the extra atoms try leaving out exactly them first, which also works for more than max_removed of them
+    if diff > 0:
+        min_slab_nbrs = min(len(n) for n in slab_nbrs)
+        under = [k for k in range(len(mol_inds)) if len(mol_nbrs[k]) < min_slab_nbrs]
+        if len(under) == diff:
+            mol_keep = [k for k in range(len(mol_inds)) if k not in under]
+            if get_framework_hash(mol_syms,mol_nbrs,under) == get_framework_hash(slab_syms,slab_nbrs,()):
+                mol_sub = get_atom_bond_submol(mol_framework,mol_keep)
+                mol_sub_inds = {a:mol_inds[mol_keep[k]] for k,a in enumerate(mol_sub.atoms)}
+                slab_sub_inds = {a:slab_inds[k] for k,a in enumerate(slab_framework.atoms)}
+                maps = [{mol_sub_inds[ma]:slab_sub_inds[sa] for sa,ma in iso.items()}
+                        for iso in slab_framework.find_isomorphism(mol_sub,save_order=True)]
+                if maps:
+                    return maps
     removal_counts = sorted([(k,k-diff) for k in range(max_removed+1) if 0 <= k-diff <= max_removed],key=sum)
     for kmol,kslab in removal_counts:
         slab_removals = dict()
@@ -2678,7 +3046,7 @@ def get_position_clash_score(atoms,sym,pos,ignore_inds=[],clash_factor=0.9):
 def get_position_unwanted_bonds(atoms,sym,pos,ignore_inds=[],bond_skin=0.5):
     """
     number of atoms not in ignore_inds that an atom of element sym at pos would be within bonding distance of
-    (sum of covalent radii + bond_skin, just inside the sum + 0.6 used by ase's Analysis)
+    (sum of covalent radii + bond_skin, just inside the default atom-bond cutoff, sum + 0.6, get_atom_bond_cutoff)
     """
     inds = [i for i in range(len(atoms)) if i not in ignore_inds]
     if len(inds) == 0:
@@ -2833,10 +3201,84 @@ def get_fragment_seed_position(atoms,sym,height=3.0,clash_factor=0.9,ngrid=5):
     positions = [np.append((f[0]*atoms.cell[0] + f[1]*atoms.cell[1])[:2],z) for f in fracs]
     return pick_position(atoms,sym,positions,clash_factor=clash_factor)
 
+def get_atom_bond_fragment_conformer(mol,frag):
+    """
+    3D conformer of the nonmetal atoms frag (indices into the atom-bond Molecule mol) as a molecule on its own, embedded
+    with RDKit like Pynta's adsorbates (get_conformer): the adsorbate bond orders are resolved
+    (resolve_atom_bond_mol_bond_orders) and bonds to atoms outside frag (metal atoms or other adsorbate atoms) become
+    radical electrons, as get_desorbed_with_map does with surface sites
+    returns an array of positions in frag order, None if the conformer cannot be embedded
+    """
+    resolved = resolve_atom_bond_mol_bond_orders(mol)
+    inds = {a:k for k,a in enumerate(resolved.atoms)}
+    fset = set(frag)
+    fmol = Molecule()
+    new = dict()
+    for k in frag:
+        sym = resolved.atoms[k].element.symbol
+        new[k] = Atom(element=sym,radical_electrons=0,charge=0,lone_pairs=atom_bond_lone_pairs.get(sym,0))
+        fmol.add_atom(new[k])
+    for k in frag:
+        for nbr,bd in resolved.atoms[k].edges.items():
+            j = inds[nbr]
+            if j in fset and j > k:
+                fmol.add_bond(Bond(new[k],new[j],order=1 if bd.is_reaction_bond() else bd.order))
+    for k in frag:
+        a = new[k]
+        a.radical_electrons = max(0,int(round(atom_bond_valences.get(a.element.symbol,0) - sum(bd.get_order_num() for bd in a.edges.values()))))
+    try:
+        fmol.update_multiplicity()
+        conf,indmap = get_conformer(fmol)
+    except Exception as e:
+        logging.debug("could not embed a conformer of fragment {}: {}".format(frag,e))
+        return None
+    #get_conformer can reorder fmol's atoms, indmap follows the new order
+    return np.array([conf.positions[indmap[fmol.atoms.index(new[k])]] for k in frag])
+
+def place_atom_bond_fragment(atoms,syms,conf,anchor,anchor_pos,links,clash_factor=0.9,ignore_inds=None,upper_side=False,
+                             below_tol=0.5,nrot=200,nrefine=3,seed=0):
+    """
+    positions for a rigid fragment conformer (element symbols syms, positions conf) moved so its atom anchor is at
+    anchor_pos and rotated about it to best give its bonds links, a list of (fragment index, atoms index, bond length) to
+    atoms already placed, while keeping its atoms further than clash_factor*(sum of covalent radii) from the other atoms
+    (except ignore_inds and the atoms each fragment atom bonds to) and, if upper_side, no more than below_tol below
+    anchor_pos; random rotations are scored and the best nrefine are refined by least squares
+    returns an array of positions in fragment order
+    """
+    from scipy.spatial.transform import Rotation
+    rel = np.asarray(conf) - np.asarray(conf)[anchor]
+    skip = set(ignore_inds or [])
+    others = np.array([i for i in range(len(atoms)) if i not in skip],dtype=int)
+    rf = np.array([covalent_radii[atomic_numbers[s]] for s in syms])
+    ro = covalent_radii[atoms.numbers[others]] if len(others) else np.zeros(0)
+    bonded = [set(i for f,i,_ in links if f == n) for n in range(len(syms))]
+    masks = [np.array([i not in bonded[n] for i in others],dtype=bool) for n in range(len(syms))]
+    def residuals(rv):
+        p = anchor_pos + Rotation.from_rotvec(rv).apply(rel)
+        res = [np.linalg.norm(get_mic_vectors(atoms,atoms.positions[i],[p[f]])[0]) - d for f,i,d in links]
+        for n in range(len(syms)):
+            if n == anchor:
+                continue
+            if len(others):
+                d = np.linalg.norm(get_mic_vectors(atoms,p[n],atoms.positions[others]),axis=1)
+                res.extend(np.where(masks[n],np.maximum(clash_factor*(rf[n]+ro)-d,0.0),0.0))
+            if upper_side:
+                res.append(max(anchor_pos[2]-below_tol-p[n][2],0.0))
+        return np.array(res)
+    rots = np.vstack([np.zeros(3),Rotation.random(nrot,random_state=seed).as_rotvec()])
+    costs = [np.sum(residuals(rv)**2) for rv in rots]
+    best = None
+    for rv in rots[np.argsort(costs)[:nrefine]]:
+        r = least_squares(residuals,rv)
+        if best is None or r.cost < best.cost:
+            best = r
+    return anchor_pos + Rotation.from_rotvec(best.x).apply(rel)
+
 def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_slab_map=None,use_symmetry=True,bond_lengths=None,
                                    k_bond=100.0,k_repulsion=100.0,k_retention=10.0,k_nonbonded=1.0,repulsion_factor=1.0,
                                    repulsion_skin=0.7,retention_factor=1.0,retention_skin=0.4,
-                                   clash_factor=0.9,relocate=True,move_change_fraction=0.5,surface=None,max_guess_candidates=6):
+                                   clash_factor=0.9,relocate=True,move_change_fraction=0.5,surface=None,max_guess_candidates=6,
+                                   fragment_conformers=True,min_fragment_size=3):
     """
     Generate an unoptimized 3D initial guess and spring potentials for converting slab into the 2D atom-bond
     Molecule mol. The slab is copied, slab atoms not mapped to mol atoms (see get_atom_bond_slab_map) are removed
@@ -2878,8 +3320,14 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
         max_guess_candidates: number of distinct mappings to build initial guesses for, see above
         surface: if True slab is treated as a surface with its top on the +z side, added and repositioned atoms are kept
             on the upper side of the atoms they bond to and any that still end up below the slab mid-plane are flagged
-            with a warning and listed in atoms.info["placed_below_slab"], None (default) treats slab as a surface if it
-            contains metal atoms
+            with a warning and listed in atoms.info["placed_below_slab"] (absent when there are none), None (default)
+            treats slab as a surface if it contains metal atoms
+        fragment_conformers: if True a connected group of at least min_fragment_size nonmetal atoms that all need placing
+            (ex: a new CH3O) is placed as a rigid RDKit conformer (get_atom_bond_fragment_conformer, like Pynta's
+            adsorbates) once its first atom is placed, rotated about that atom to best give its other bonds to atoms
+            already placed without clashes (place_atom_bond_fragment), rather than atom by atom; fragments whose
+            conformer cannot be embedded are placed atom by atom
+        min_fragment_size: see fragment_conformers
 
     Returns:
         atoms: ase Atoms object with the initial 3D guess
@@ -2907,7 +3355,8 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
         kwargs = dict(slab_mol=slab_mol,use_symmetry=use_symmetry,bond_lengths=bond_lengths,k_bond=k_bond,k_repulsion=k_repulsion,
                       k_retention=k_retention,k_nonbonded=k_nonbonded,repulsion_factor=repulsion_factor,repulsion_skin=repulsion_skin,
                       retention_factor=retention_factor,retention_skin=retention_skin,clash_factor=clash_factor,relocate=relocate,
-                      move_change_fraction=move_change_fraction,surface=surface)
+                      move_change_fraction=move_change_fraction,surface=surface,fragment_conformers=fragment_conformers,
+                      min_fragment_size=min_fragment_size)
         if len(tied) == 1:
             mol_slab_map = tied[0][0]
         else:
@@ -2980,6 +3429,11 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
             ignore_inds = ninds + [mol_to_atoms_map[j] for j in unplaced if j in mol_to_atoms_map]
             pos = get_added_atom_position(atoms,mol_syms[i],ninds,deqs,away_vector=away_vector,clash_factor=clash_factor,
                                           ignore_inds=ignore_inds,upper_side=surface)
+        #the connected nonmetal atoms still to be placed along with i, placed together as a conformer after i
+        frag = [i]
+        if fragment_conformers and mol_syms[i] in nonmetal_symbols:
+            for k in frag:
+                frag.extend(j for j in mol_neighbors[k] if j not in placed and j not in frag and mol_syms[j] in nonmetal_symbols)
         if i in mol_to_atoms_map:
             atoms.positions[mol_to_atoms_map[i]] = pos
             relocated.add(i)
@@ -2987,12 +3441,30 @@ def get_atom_bond_3D_initial_guess(mol,slab,slab_mol=None,initial_map=None,mol_s
             atoms.extend(Atoms(mol_syms[i],positions=[pos]))
             mol_to_atoms_map[i] = len(atoms)-1
         placed.add(i)
+        if len(frag) >= min_fragment_size:
+            conf = get_atom_bond_fragment_conformer(mol,frag)
+            if conf is not None:
+                links = [(n,mol_to_atoms_map[j],estimate_bond_length(mol_syms[k],mol_syms[j],lengths)) for n,k in enumerate(frag)
+                         for j in mol_neighbors[k] if j in placed and j not in frag and (j not in moving or j in relocated)]
+                ignore_inds = [mol_to_atoms_map[j] for j in range(len(mol.atoms)) if j in mol_to_atoms_map and (j not in placed or j in frag)]
+                fpos = place_atom_bond_fragment(atoms,[mol_syms[k] for k in frag],conf,0,atoms.positions[mol_to_atoms_map[i]],links,
+                                                clash_factor=clash_factor,ignore_inds=ignore_inds,upper_side=surface)
+                for k,p in zip(frag[1:],fpos[1:]):
+                    if k in mol_to_atoms_map:
+                        atoms.positions[mol_to_atoms_map[k]] = p
+                        relocated.add(k)
+                    else:
+                        atoms.extend(Atoms(mol_syms[k],positions=[p]))
+                        mol_to_atoms_map[k] = len(atoms)-1
+                    placed.add(k)
 
     if surface:
         mid = get_slab_mid_plane(slab)
         below = sorted(int(mol_to_atoms_map[i]) for i in to_place if atoms.positions[mol_to_atoms_map[i],2] < mid)
-        atoms.info["placed_below_slab"] = below
         if below:
+            #only set when not empty: extxyz writes an empty list as a bare "placed_below_slab=", which makes the next
+            #header entry (pbc) its value on reading, so the structure would read back as periodic in every direction
+            atoms.info["placed_below_slab"] = below
             logging.warning("added or repositioned atoms {} were placed below the slab mid-plane (z = {:.2f})".format(below,mid))
 
     def radii_sum(i,j):
@@ -3068,7 +3540,7 @@ def get_atom_bond_reference_problems(atoms,reference_slabs,tol=0.1):
     fixed = get_element_counts([atoms[i].symbol for i in get_fixed_atom_indices(atoms)])
     return ["the fixed atoms {} (their positions) or surface cell do not match the frozen atoms of any reference slab".format(fixed)]
 
-def rank_atom_bond_starting_points(mol,structures,slab_mols=None):
+def rank_atom_bond_starting_points(mol,structures,slab_mols=None,progress=None):
     """
     rank structures (ase Atoms objects, ex: input slabs and already optimized configurations) as starting points for
     building a 3D initial guess of the 2D atom-bond Molecule mol with get_atom_bond_3D_initial_guess
@@ -3077,6 +3549,7 @@ def rank_atom_bond_starting_points(mol,structures,slab_mols=None):
     best mapping (atoms to add, fixed atoms changing bonds, atoms below the slab mid-plane changing bonds, bond changes, ...)
     slab_mols: optional list of the structures' atom-bond Molecules (atoms_to_atom_bond_mol), entries that are None are
         filled in, so callers can reuse them (ex: when building guesses from the same structures)
+    progress: optional function called with the index of each structure before it is mapped
     returns a list of (rank key, index into structures) sorted from best to worst, structures that cannot be mapped are left out
     """
     if slab_mols is None:
@@ -3092,6 +3565,8 @@ def rank_atom_bond_starting_points(mol,structures,slab_mols=None):
         if diffs[k] != min_diff:
             continue
         try:
+            if progress is not None:
+                progress(k)
             if slab_mols[k] is None:
                 slab_mols[k] = atoms_to_atom_bond_mol(atoms)
             mol_slab_map = get_atom_bond_slab_map(mol,atoms,slab_mol=slab_mols[k])
@@ -3170,12 +3645,15 @@ def optimize_atom_bond_3D_initial_guess(atoms,potentials,software="MACECalculato
 
     return atoms,Espring
 
-def get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map):
+def get_atom_bond_mismatches(atoms,mol,mol_to_atoms_map,margin=0.0):
     """
     compare the bonding in a 3D structure against a 2D atom-bond Molecule
-    returns the bonds (as sorted mol atom index pairs) in mol missing in atoms and the bonds in atoms missing in mol
+    returns the bonds (as sorted mol atom index pairs) in mol missing in atoms and the bonds in atoms missing in mol,
+    leaving out the borderline contacts of atoms (get_atom_bond_borderline_bonds) if margin > 0
     """
     atoms_mol_map = {a:m for m,a in mol_to_atoms_map.items()}
-    atoms_bonds = {tuple(sorted((atoms_mol_map[i],atoms_mol_map[j]))) for i,j in get_atom_bond_mol_bonds(atoms_to_atom_bond_mol(atoms))}
+    to_mol = lambda pairs: {tuple(sorted((atoms_mol_map[i],atoms_mol_map[j]))) for i,j in pairs}
+    atoms_bonds = to_mol(get_atom_bond_graph_bonds(atoms))
     mol_bonds = get_atom_bond_mol_bonds(mol)
-    return sorted(mol_bonds - atoms_bonds),sorted(atoms_bonds - mol_bonds)
+    borderline = to_mol(get_atom_bond_borderline_bonds(atoms,margin)) if margin else set()
+    return sorted(mol_bonds - atoms_bonds - borderline),sorted(atoms_bonds - mol_bonds - borderline)

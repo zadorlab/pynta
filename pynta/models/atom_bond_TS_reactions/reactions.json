@@ -1,0 +1,2928 @@
+{
+ "Co0001_O__bare": {
+  "barrier_forward": 2.8214174296324472,
+  "barrier_reverse": 0.4121379810342205,
+  "comment": "metal move of a failing restructuring case without its adsorbate; saddle from the round 0 generic metal SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -208.74680259844186,
+   "reactant": -211.1560820470401,
+   "ts": -208.33466461740764
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Co0001_O__hop9": {
+  "barrier_forward": 0.38702070283801504,
+  "barrier_reverse": 0.3083317337975018,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -218.31185466982774,
+   "reactant": -218.39054363886825,
+   "ts": -218.00352293603024
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Cu100_N_vacancy0": {
+  "barrier_forward": 1.6595250784613853,
+  "barrier_reverse": 0.4698161701593193,
+  "comment": "restructuring benchmark or test reaction; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -114.14030869411279,
+   "reactant": -115.33001760241486,
+   "ts": -113.67049252395347
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "D2_Ni111_C_subsurface": {
+  "barrier_forward": 0.8487468979901678,
+  "barrier_reverse": 1.4044660503632258,
+  "comment": "restructuring benchmark or test reaction; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -173.9767480869642,
+   "reactant": -173.42102893459113,
+   "ts": -172.57228203660097
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_Co0001_O_vacancy2": {
+  "barrier_forward": 2.72001700275689,
+  "barrier_reverse": 0.4832298770650141,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the round 1 generic metal SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -216.0750071270841,
+   "reactant": -218.31179425277597,
+   "ts": -215.59177725001908
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_Oadatom_Pt111_h": {
+  "barrier_forward": 0.1306231127067008,
+  "barrier_reverse": 0.6890253315795007,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.99401937141545,
+   "reactant": -196.43561715254265,
+   "ts": -196.30499403983595
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_Oadatom_Pt111_r1": {
+  "barrier_forward": 0.9230309878052196,
+  "barrier_reverse": 0.9230455482347111,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.97173244089996,
+   "reactant": -196.97171788047046,
+   "ts": -196.04868689266524
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_Oadatom_Pt111_r1_step3": {
+  "barrier_forward": 0.48304236453876115,
+  "barrier_reverse": 0.5054738876628164,
+  "comment": "Pt adatom follows the O, third step of the path replacing the concerted adatom+O unit hop (IRC_K_Oadatom_Pt111_r1); saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.99413262200738,
+   "reactant": -196.97170109888333,
+   "ts": -196.48865873434457
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_dimer_Pt111_r1": {
+  "barrier_forward": 0.0515793328933114,
+  "barrier_reverse": 0.5994711371694734,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -195.94985468699267,
+   "reactant": -195.4019628827165,
+   "ts": -195.3503835498232
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_exch_Cu100_h": {
+  "barrier_forward": 0.48243727492707933,
+  "barrier_reverse": 0.4825049737074636,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -110.8645047073669,
+   "reactant": -110.86443700858652,
+   "ts": -110.38199973365944
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_vexch_PtCu111_h": {
+  "barrier_forward": 1.30669356120697,
+  "barrier_reverse": 1.3340970221364046,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.17051679211758,
+   "reactant": -181.14311333118815,
+   "ts": -179.83641976998118
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_vexch_PtCu111_h_step1": {
+  "barrier_forward": 0.07048180896555323,
+  "barrier_reverse": 0.23023716160446384,
+  "comment": "Pt adatom hop, first step of the two step path replacing the concerted 3.44 A jump (IRC_K_vexch_PtCu111_h); saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.14221706629186,
+   "reactant": -180.98246171365295,
+   "ts": -180.9119799046874
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_vexch_PtCu111_h_step2": {
+  "barrier_forward": 0.28106956655696536,
+  "barrier_reverse": 0.09291307877296617,
+  "comment": "Pt adatom hop, second step of the two step path replacing the concerted 3.44 A jump (IRC_K_vexch_PtCu111_h); saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.98243689486029,
+   "reactant": -181.17059338264428,
+   "ts": -180.88952381608732
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_K_vexch_PtCu111_r1": {
+  "barrier_forward": 0.2096044632052383,
+  "barrier_reverse": 0.20215702021533843,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the IRC of a saddle found for a reaction class; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.17071817051158,
+   "reactant": -181.17816561350148,
+   "ts": -180.96856115029624
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_Pd211_C_t0": {
+  "barrier_forward": 0.3464460921215391,
+  "barrier_reverse": 0.8496407410522693,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the round 1 generic metal SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -164.9473803426518,
+   "reactant": -164.44418569372107,
+   "ts": -164.09773960159953
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_PtCu111_O_t0": {
+  "barrier_forward": 2.0819230212436537,
+  "barrier_reverse": 2.150448765606086,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from the round 1 generic metal SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.7599116412654,
+   "reactant": -188.69138589690297,
+   "ts": -186.60946287565932
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_PtCu111_O_t0_Pt_pop": {
+  "barrier_forward": 0.6076283155137787,
+  "barrier_reverse": 2.732749942761984,
+  "comment": "Pt pops out of the PtCu(111) surface next to the O, first step of a stepwise alternative to the concerted Cu/Pt exchange IRC_PtCu111_O_t0 (higher barrier); saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.69114708829602,
+   "reactant": -186.56602546104781,
+   "ts": -185.95839714553404
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_Ru0001_N_t0": {
+  "barrier_forward": 0.08592962482663324,
+  "barrier_reverse": 2.977558823005097,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching a non-elementary reaction; saddle from a climbing image NEB (MACE fallback of PyntaConfiguration run 3, Sella refined), replacing a higher saddle (forward barrier 0.20 eV); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.8727978621748,
+   "reactant": -297.98116866399636,
+   "ts": -297.8952390391697
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_Ru0001_N_t0_N_hop": {
+  "barrier_forward": 0.23977840835988218,
+  "barrier_reverse": 0.5484598279356874,
+  "comment": "N hop after the adatom-vacancy pair annihilated (end of path A for IRC_Ru0001_N_t0); saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.87305320858763,
+   "reactant": -300.56437178901183,
+   "ts": -300.32459338065195
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_Ru0001_N_t0_adatom_to_vacancy": {
+  "barrier_forward": 2.977613275564579,
+  "barrier_reverse": 0.08533521901898666,
+  "comment": "Ru adatom (with N) drops into the vacancy, the reverse of IRC_Ru0001_N_t0 (same saddle); saddle from a climbing image NEB (MACE fallback of PyntaConfiguration run 3, Sella refined), replacing a higher saddle (forward barrier 3.10 eV); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs; rerun 2026-10-31 to record its atom map: the saddle refined with Sella, its vibrational Hessian computed and IRCs run from it (Newton corrected start, imaginary mode step), saved with its own IRC endpoints",
+  "energies": {
+   "product": -297.9811686640839,
+   "reactant": -300.8734467206295,
+   "ts": -297.8958334450649
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_CH_CH_to_C2H2_Ni111": {
+  "barrier_forward": 0.6523400370545289,
+  "barrier_reverse": 0.5743364671527047,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target CH_CH_to_C2H2_Ni111 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -189.91021792306842,
+   "reactant": -189.98822149297024,
+   "ts": -189.3358814559157
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_CH_N_to_HCN_Pt111": {
+  "barrier_forward": 1.5412452456752703,
+  "barrier_reverse": 1.5938868198196872,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target CH_N_to_HCN_Pt111 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -206.67871616089033,
+   "reactant": -206.62607458674591,
+   "ts": -205.08482934107064
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_COOH_to_CO_OH_Pt111": {
+  "barrier_forward": 0.5335742767824456,
+  "barrier_reverse": 0.38934717470499436,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target COOH_to_CO_OH_Pt111 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.42469937471128,
+   "reactant": -212.56892647678873,
+   "ts": -212.0353522000063
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_C_C_to_C2_Ni111": {
+  "barrier_forward": 0.5828959217651857,
+  "barrier_reverse": 0.7714180755183122,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target C_C_to_C2_Ni111 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.32856144130872,
+   "reactant": -181.1400392875556,
+   "ts": -180.5571433657904
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_H_subsurface_Ni111": {
+  "barrier_forward": 0.7306248079167972,
+  "barrier_reverse": 0.1193687170773785,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target H_subsurface_Ni111 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -168.79458730868018,
+   "reactant": -169.4058433995196,
+   "ts": -168.6752185916028
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_NH3_to_NH2_H_Ru0001": {
+  "barrier_forward": 1.2624386243932122,
+  "barrier_reverse": 0.6356101501947933,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target NH3_to_NH2_H_Ru0001 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -311.45806634920905,
+   "reactant": -312.08489482340747,
+   "ts": -310.82245619901425
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_chem_O_H_to_OH_Ru0001": {
+  "barrier_forward": 1.2423924991587683,
+  "barrier_reverse": 0.7645938927914244,
+  "comment": "elementary reaction between the IRC endpoints of gap chemistry target O_H_to_OH_Ru0001 (benchmarks/atom_bond_ts_validation/scripts/gen_chem.py), saddle from the spring based (harmonically forced) guess of PyntaConfiguration run pynta_mlip_chem_1; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -302.67260696125425,
+   "reactant": -303.1504055676216,
+   "ts": -301.9080130684628
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_A2_Ni111_CO_dimer_b0": {
+  "barrier_forward": 1.501429043679991,
+  "barrier_reverse": 0.38020008607128375,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching A2_Ni111_CO_dimer with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -178.15485466923866,
+   "reactant": -179.27608362684737,
+   "ts": -177.77465458316738
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_A5_Cu100_N_two_vacancies_b0": {
+  "barrier_forward": 1.660989234269664,
+  "barrier_reverse": 0.47258725523921896,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching A5_Cu100_N_two_vacancies with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -114.1436985792147,
+   "reactant": -115.33210055824514,
+   "ts": -113.67111132397548
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Au111_S_complex2_b0": {
+  "barrier_forward": 1.0452520530151617,
+  "barrier_reverse": 1.0401401116079398,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Au111_S_complex2 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -94.76453194374426,
+   "reactant": -94.76964388515148,
+   "ts": -93.72439183213632
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_B2_PtCu111_O_Cu_away_b0": {
+  "barrier_forward": 0.4802548703708567,
+  "barrier_reverse": 1.7634818434387398,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching B2_PtCu111_O_Cu_away with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -187.1241947980059,
+   "reactant": -185.84096782493802,
+   "ts": -185.36071295456716
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_B4_AuPd111_S_Pd_to_S_b0": {
+  "barrier_forward": 1.0782921473672644,
+  "barrier_reverse": 0.3736814033118492,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching B4_AuPd111_S_Pd_to_S with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -98.36102368503525,
+   "reactant": -99.06563442909066,
+   "ts": -97.9873422817234
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Co0001_O_complex0_b0": {
+  "barrier_forward": 0.4029153370044867,
+  "barrier_reverse": 2.7776394245175027,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Co0001_O_complex0 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -218.31187177954806,
+   "reactant": -215.93714769203504,
+   "ts": -215.53423235503055
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Co0001_O_vacancy2_b0": {
+  "barrier_forward": 0.716446477143478,
+  "barrier_reverse": 2.981807400283145,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Co0001_O_vacancy2 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -218.39049553998274,
+   "reactant": -216.12513461684307,
+   "ts": -215.4086881396996
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_D1_P_shipped": {
+  "barrier_forward": 2.307930169693293,
+  "barrier_reverse": 0.5233695566245729,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching D1_P with the shipped SIDT of the time; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -186.7845388527997,
+   "reactant": -188.56909946586842,
+   "ts": -186.26116929617513
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_IRC_K_vexch_PtCu111_h_shipped46_floor0.8": {
+  "barrier_forward": 0.3513166970710131,
+  "barrier_reverse": 0.6780066280340122,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching IRC_K_vexch_PtCu111_h with the 46 reaction SIDT with a bonded pair floor; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.30898738955858,
+   "reactant": -180.98229745859558,
+   "ts": -180.63098076152457
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_IRC_PtCu111_O_t0_shipped46": {
+  "barrier_forward": 0.37277910935409864,
+  "barrier_reverse": 0.1854807216069787,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching IRC_PtCu111_O_t0 with the 46 reaction SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -187.05813346192545,
+   "reactant": -187.24543184967257,
+   "ts": -186.87265274031847
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ni111_CO_complex2_b0": {
+  "barrier_forward": 0.3684503649788269,
+  "barrier_reverse": 2.3613124937162127,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ni111_CO_complex2 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.2361497753707,
+   "reactant": -179.24328764663332,
+   "ts": -178.8748372816545
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ni111_CO_t3_shipped46": {
+  "barrier_forward": 0.38051983089394525,
+  "barrier_reverse": 2.356257351046196,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ni111_CO_t3 with the 46 reaction SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.23866092797752,
+   "reactant": -179.26292340782527,
+   "ts": -178.88240357693132
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ni111_CO_t3_shipped46_linear": {
+  "barrier_forward": 2.120438797278183,
+  "barrier_reverse": 0.3243244252554405,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ni111_CO_t3 with the 46 reaction SIDT (linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -179.44246330249754,
+   "reactant": -181.2385776745203,
+   "ts": -179.1181388772421
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pd211_C__bare_generic": {
+  "barrier_forward": 0.3877332064847394,
+  "barrier_reverse": 0.5395692135545858,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pd211_C__bare with the round 0 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -155.81248060685238,
+   "reactant": -155.66064459978253,
+   "ts": -155.2729113932978
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pd211_C__bare_heuristic": {
+  "barrier_forward": 0.3163485629330012,
+  "barrier_reverse": 0.4759500452897214,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pd211_C__bare with the heuristic stretch factors; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -155.81267038750894,
+   "reactant": -155.65306890515222,
+   "ts": -155.33672034221922
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pd211_C__hop2_generic": {
+  "barrier_forward": 2.0773359976702466,
+  "barrier_reverse": 0.2655899660849457,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pd211_C__hop2 with the round 0 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -163.72297611092355,
+   "reactant": -165.53472214250885,
+   "ts": -163.4573861448386
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pd211_C_t0_generic_r1": {
+  "barrier_forward": 1.2739909937250218,
+  "barrier_reverse": 0.18406676392484655,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pd211_C_t0 with the round 1 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -164.444924422855,
+   "reactant": -165.53484865265517,
+   "ts": -164.26085765893015
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pt111_O_t4_b0": {
+  "barrier_forward": 0.14850839923860804,
+  "barrier_reverse": 0.34238461337292847,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pt111_O_t4 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -192.60597364841686,
+   "reactant": -192.41209743428254,
+   "ts": -192.26358903504394
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pt211_O__hop3_generic": {
+  "barrier_forward": 1.01351753975581,
+  "barrier_reverse": 0.9651069773520362,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pt211_O__hop3 with the round 0 generic metal SIDT; saddle from a climbing image NEB (MACE fallback of PyntaConfiguration run 3, Sella refined), replacing a higher saddle (forward barrier 1.75 eV); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.30622159642027,
+   "reactant": -190.35463215882405,
+   "ts": -189.34111461906824
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pt211_O__hop5_generic": {
+  "barrier_forward": 0.2257074419427738,
+  "barrier_reverse": 0.5638002028618132,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pt211_O__hop5 with the round 0 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.5321392608652,
+   "reactant": -190.19404649994615,
+   "ts": -189.96833905800338
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Pt211_Ohop_to_P_shipped46_floor0.8": {
+  "barrier_forward": 0.338933489981315,
+  "barrier_reverse": 0.05541647791611126,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Pt211_Ohop_to_P with the 46 reaction SIDT with a bonded pair floor; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.0439797353511,
+   "reactant": -190.3274967474163,
+   "ts": -189.98856325743498
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_PtCu111_O_complex2_b0": {
+  "barrier_forward": 1.8471008051752449,
+  "barrier_reverse": 1.846953428818324,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching PtCu111_O_complex2 with the first benchmark round (heuristic stretch factors, linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.69100521231954,
+   "reactant": -188.69115258867646,
+   "ts": -186.84405178350121
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_PtCu111_O_t0_heuristic": {
+  "barrier_forward": 0.5567891772094242,
+  "barrier_reverse": 0.36504199440716434,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching PtCu111_O_t0 with the heuristic stretch factors; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.28509957665938,
+   "reactant": -188.47684675946164,
+   "ts": -187.9200575822522
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_PtCu111_O_t0_oracle_floor0.8": {
+  "barrier_forward": 0.05212821771470999,
+  "barrier_reverse": 0.34253261805244506,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching PtCu111_O_t0 with the known saddle's stretch factors with a bonded pair floor; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -187.16002205614768,
+   "reactant": -186.86961765580995,
+   "ts": -186.81748943809524
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_R_IA_shipped": {
+  "barrier_forward": 2.731118433731126,
+  "barrier_reverse": 2.731220684681034,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching R_IA with the shipped SIDT of the time; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.87340260714393,
+   "reactant": -300.873300356194,
+   "ts": -298.1421819224629
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ru0001_N_t0_generic_r1": {
+  "barrier_forward": 3.8354720482329867,
+  "barrier_reverse": 1.495074019872277,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ru0001_N_t0 with the round 1 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -298.22389171286477,
+   "reactant": -300.5642897412255,
+   "ts": -296.7288176929925
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ru0001_N_t0_generic_r1_v2": {
+  "barrier_forward": 1.2248780418115643,
+  "barrier_reverse": 4.382781536478092,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ru0001_N_t0 with the round 1 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.8733574092573,
+   "reactant": -297.7154539145908,
+   "ts": -296.49057587277923
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ru0001_N_t0_heuristic": {
+  "barrier_forward": 0.3570371384433315,
+  "barrier_reverse": 0.39145549747036057,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ru0001_N_t0 with the heuristic stretch factors; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -299.22018383952457,
+   "reactant": -299.18576548049754,
+   "ts": -298.8287283420542
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_Ru0001_N_t0_shipped": {
+  "barrier_forward": 0.10086461539202674,
+  "barrier_reverse": 0.2757890535362435,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching Ru0001_N_t0 with the shipped SIDT of the time; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -298.00746616561037,
+   "reactant": -297.83254172746615,
+   "ts": -297.7316771120741
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_adatom_vacancy_Os_shipped46_linear": {
+  "barrier_forward": 0.2392557203622232,
+  "barrier_reverse": 0.4523830862775071,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching adatom_vacancy_Os with the 46 reaction SIDT (linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -357.11184947338313,
+   "reactant": -356.89872210746785,
+   "ts": -356.6594663871056
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_c_M_nn_CH2_diss_Ni211_tree_columns": {
+  "barrier_forward": 0.3261728117822429,
+  "barrier_reverse": 0.5491442109374134,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching c_M_nn_CH2_diss_Ni211 with the 69 reaction column SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.36331414594298,
+   "reactant": -180.1403427467878,
+   "ts": -179.81416993500557
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_c_M_nn_CH3_diss_Pt111_tree_columns": {
+  "barrier_forward": 0.33339868731809474,
+  "barrier_reverse": 0.54458452233564,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching c_M_nn_CH3_diss_Pt111 with the 69 reaction column SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -206.82387159019882,
+   "reactant": -206.61268575518127,
+   "ts": -206.27928706786318
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_c_M_nn_CH3_diss_Pt111_tree_columns_linear": {
+  "barrier_forward": 0.10405992304688993,
+  "barrier_reverse": 0.16394415648531435,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching c_M_nn_CH3_diss_Pt111 with the 69 reaction column SIDT (linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -206.96445667633242,
+   "reactant": -206.904572442894,
+   "ts": -206.8005125198471
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_c_M_nn_N_N_assoc_Ru0001_tree_columns": {
+  "barrier_forward": 0.9476218991022165,
+  "barrier_reverse": 1.0784968742144656,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching c_M_nn_N_N_assoc_Ru0001 with the 69 reaction column SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -307.9070529391424,
+   "reactant": -307.7761779640301,
+   "ts": -306.8285560649279
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_c_M_nn_O2_diss_Cu100_tree_columns_linear": {
+  "barrier_forward": 0.2946406142993112,
+  "barrier_reverse": 0.2943704464738488,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching c_M_nn_O2_diss_Cu100 with the 69 reaction column SIDT (linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -120.67422747253464,
+   "reactant": -120.6744976403601,
+   "ts": -120.37985702606079
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem2_CH2_to_CH_H_Ni211_spring": {
+  "barrier_forward": 0.33089966796276826,
+  "barrier_reverse": 0.5978812862367988,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH2_to_CH_H_Ni211 (PyntaConfiguration run pynta_mlip_chem2_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.54025335592712,
+   "reactant": -180.2732717376531,
+   "ts": -179.94237206969032
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem2_CH3_to_CH2_H_Ni111_spring": {
+  "barrier_forward": 0.586326995607493,
+  "barrier_reverse": 0.7409334100940157,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH3_to_CH2_H_Ni111 (PyntaConfiguration run pynta_mlip_chem2_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -185.2568505235464,
+   "reactant": -185.10224410905988,
+   "ts": -184.5159171134524
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem2_CO_O_to_CO2_Pd211_spring": {
+  "barrier_forward": 0.8474716907153095,
+  "barrier_reverse": 1.120495112103498,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_O_to_CO2_Pd211 (PyntaConfiguration run pynta_mlip_chem2_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -178.64635867578104,
+   "reactant": -178.37333525439286,
+   "ts": -177.52586356367755
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH3_CO_to_CH3CO_Rh100_spring": {
+  "barrier_forward": 1.1958828101281824,
+  "barrier_reverse": 0.8682528860968546,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH3_CO_to_CH3CO_Rh100 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -256.0917472614796,
+   "reactant": -256.41937718551094,
+   "ts": -255.22349437538276
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH3_to_CH2_H_Ru0001_spring": {
+  "barrier_forward": 0.535246473137704,
+  "barrier_reverse": 0.6296136303334379,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH3_to_CH2_H_Ru0001 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -311.9572687083331,
+   "reactant": -311.8629015511374,
+   "ts": -311.3276550779997
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH4_to_CH3_H_Ni111_neb": {
+  "barrier_forward": 0.9818403529286286,
+  "barrier_reverse": 0.45549214056219967,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH4_to_CH3_H_Ni111 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.8415083105907,
+   "reactant": -189.36785652295714,
+   "ts": -188.3860161700285
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH4_to_CH3_H_Ni111_spring": {
+  "barrier_forward": 0.9778062290791354,
+  "barrier_reverse": 0.5746339857742271,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH4_to_CH3_H_Ni111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.9650101374789,
+   "reactant": -189.36818238078382,
+   "ts": -188.3903761517047
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH4_to_CH3_H_Pt211_spring": {
+  "barrier_forward": 0.7346556192364062,
+  "barrier_reverse": 0.705882420633344,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH4_to_CH3_H_Pt211 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -208.9773618923519,
+   "reactant": -209.00613509095496,
+   "ts": -208.27147947171855
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH_to_C_H_Ni211_neb": {
+  "barrier_forward": 1.04502015958289,
+  "barrier_reverse": 0.9646993539969628,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH_to_C_H_Ni211 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -176.55096806551114,
+   "reactant": -176.63128887109707,
+   "ts": -175.58626871151418
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CH_to_C_H_Ni211_spring": {
+  "barrier_forward": 1.0568676737850353,
+  "barrier_reverse": 0.6667924862222776,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CH_to_C_H_Ni211 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -176.24073617527023,
+   "reactant": -176.630811362833,
+   "ts": -175.57394368904795
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO2_H_to_COOH_Cu111_spring": {
+  "barrier_forward": 1.8766575185057093,
+  "barrier_reverse": 1.1812706767976806,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO2_H_to_COOH_Cu111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -135.03956751778577,
+   "reactant": -135.7349543594938,
+   "ts": -133.8582968409881
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_O_to_CO2_Pd111_neb": {
+  "barrier_forward": 0.9882446003301766,
+  "barrier_reverse": 1.9079210402626074,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_O_to_CO2_Pd111 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.03211034679381,
+   "reactant": -179.11243390686138,
+   "ts": -178.1241893065312
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_O_to_CO2_Pd111_spring": {
+  "barrier_forward": 0.6811406675705314,
+  "barrier_reverse": 1.8039553399236468,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_O_to_CO2_Pd111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.03610071108636,
+   "reactant": -178.91328603873325,
+   "ts": -178.23214537116272
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_O_to_CO2_PtCu111_neb": {
+  "barrier_forward": 0.7699515865452042,
+  "barrier_reverse": 0.9364991563790284,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_O_to_CO2_PtCu111 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -204.55876235368552,
+   "reactant": -204.3922147838517,
+   "ts": -203.6222631973065
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_O_to_CO2_PtCu111_spring": {
+  "barrier_forward": 0.7127891796554593,
+  "barrier_reverse": 1.0653973751278158,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_O_to_CO2_PtCu111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -204.55884365472855,
+   "reactant": -204.2062354592562,
+   "ts": -203.49344627960073
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_diss_Ni211_neb": {
+  "barrier_forward": 2.613261856002083,
+  "barrier_reverse": 1.6894824169955598,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_diss_Ni211 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -179.20537565619375,
+   "reactant": -180.12915509520028,
+   "ts": -177.5158932391982
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_CO_diss_Ni211_spring": {
+  "barrier_forward": 2.207184426629624,
+  "barrier_reverse": 1.4728658675745692,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching CO_diss_Ni211 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -179.39470618020684,
+   "reactant": -180.1290247392619,
+   "ts": -177.92184031263227
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_C_N_to_CN_Ni111_spring": {
+  "barrier_forward": 0.8609893306065146,
+  "barrier_reverse": 1.4540646824049475,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching C_N_to_CN_Ni111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.8785028766828,
+   "reactant": -181.28542752488437,
+   "ts": -180.42443819427785
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_H2O_to_OH_H_Ni111_spring": {
+  "barrier_forward": 0.8729568392344049,
+  "barrier_reverse": 0.5243459124427261,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching H2O_to_OH_H_Ni111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -179.23368116740343,
+   "reactant": -179.5822920941951,
+   "ts": -178.7093352549607
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_HCO_to_CH_O_Ru0001_spring": {
+  "barrier_forward": 0.9392232591026186,
+  "barrier_reverse": 0.6303562282262192,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching HCO_to_CH_O_Ru0001 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -310.6595723269321,
+   "reactant": -310.9684393578085,
+   "ts": -310.0292160987059
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_NH2_to_NH_H_Pt111_neb": {
+  "barrier_forward": 1.24480538556395,
+  "barrier_reverse": 0.9381745226310159,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching NH2_to_NH_H_Pt111 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -202.09116271340295,
+   "reactant": -202.39779357633589,
+   "ts": -201.15298819077194
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_NH2_to_NH_H_Pt111_spring": {
+  "barrier_forward": 1.5039813810227542,
+  "barrier_reverse": 1.2360246546657834,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching NH2_to_NH_H_Pt111 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -202.12937444104094,
+   "reactant": -202.3973311673979,
+   "ts": -200.89334978637515
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_NO_diss_Pt211_neb": {
+  "barrier_forward": 2.3318898458134925,
+  "barrier_reverse": 1.9357263941339227,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching NO_diss_Pt211 (PyntaConfiguration run pynta_mlip_chem_1, climbing image NEB fallback guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -198.5167653043086,
+   "reactant": -198.91292875598816,
+   "ts": -196.58103891017467
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_chem_NO_diss_Pt211_spring": {
+  "barrier_forward": 2.529352167169975,
+  "barrier_reverse": 1.895571322477224,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching NO_diss_Pt211 (PyntaConfiguration run pynta_mlip_chem_1, spring based (harmonically forced) guess) whose IRC connects other configurations, with the same bonds breaking and forming; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -198.2796584179048,
+   "reactant": -198.91343926259756,
+   "ts": -196.3840870954276
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_cl_M_nn_O2_diss_Cu100_tree_columns": {
+  "barrier_forward": 0.29199520059673034,
+  "barrier_reverse": 0.29186423077089785,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching cl_M_nn_O2_diss_Cu100 with the 69 reaction column SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -120.67401740370808,
+   "reactant": -120.67414837353391,
+   "ts": -120.38215317293718
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_dimer_rot_Ir111_shipped118": {
+  "barrier_forward": 0.6119505247719985,
+  "barrier_reverse": 0.6122556209330696,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching dimer_rot_Ir111 with the 118 reaction SIDT (rotation of an hcp-hcp Ir dimer on Ir(111)); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -293.0518420808056,
+   "reactant": -293.05153698464454,
+   "ts": -292.43958645987254
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_dimer_rot_Ni111_shipped118": {
+  "barrier_forward": 0.5606195712662725,
+  "barrier_reverse": 0.5304798869372007,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching dimer_rot_Ni111 with the 118 reaction SIDT (Ni dimer on Ni(111) between its hcp-hcp and fcc-hcp configurations); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -173.36781710432507,
+   "reactant": -173.39795678865414,
+   "ts": -172.83733721738787
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_dimer_rot_Os0001_shipped118": {
+  "barrier_forward": 0.5805531372275823,
+  "barrier_reverse": 0.5804648059098554,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching dimer_rot_Os0001 with the 118 reaction SIDT (rotation of an hcp-hcp Os dimer on Os(0001)); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -379.0108324721633,
+   "reactant": -379.01092080348104,
+   "ts": -378.43036766625346
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_h_K_Oadatom_Pt111_generic_r1": {
+  "barrier_forward": 0.38500092694010846,
+  "barrier_reverse": 0.7196770250409656,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching h_K_Oadatom_Pt111 with the round 1 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.99422743912598,
+   "reactant": -196.65955134102512,
+   "ts": -196.274550414085
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_h_K_vexch_PtCu111_generic_r1": {
+  "barrier_forward": 1.6542295667910025,
+  "barrier_reverse": 1.6945501311623161,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching h_K_vexch_PtCu111 with the round 1 generic metal SIDT; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.17060402010623,
+   "reactant": -181.1302834557349,
+   "ts": -179.4760538889439
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_h_K_vexch_PtCu111_heuristic": {
+  "barrier_forward": 0.28720508069858397,
+  "barrier_reverse": 0.4153136268217281,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching h_K_vexch_PtCu111 with the heuristic stretch factors; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.11072839419984,
+   "reactant": -180.9826198480767,
+   "ts": -180.6954147673781
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_pop_Cu111_adatom_shipped125": {
+  "barrier_forward": 0.3892825338487711,
+  "barrier_reverse": 0.20468283660760278,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching pop_Cu111_adatom with the 125 reaction SIDT: with a Cu adatom-vacancy pair on Cu(111), a subsurface Cu atom moves up into the surface vacancy, leaving a subsurface vacancy (stepwise first stage of terrace interlayer exchange, class from Lim et al., J. Phys. Chem. C 2019, 123, 16332); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -111.24718548045905,
+   "reactant": -111.43178517770022,
+   "ts": -111.04250264385145
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_pop_Cu111_shipped125": {
+  "barrier_forward": 1.6486446142934739,
+  "barrier_reverse": 0.24559696720106672,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching pop_Cu111 with the 125 reaction SIDT: Cu atom pops out of clean Cu(111) to a hollow 3.6 A away, leaving the vacancy at its own site (adatom-vacancy pair formation without an auxiliary atom); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -108.6345778412506,
+   "reactant": -110.03762548834301,
+   "ts": -108.38898087404954
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_pop_Pt111_CO_shipped125": {
+  "barrier_forward": 1.7905438174002484,
+  "barrier_reverse": 0.38611210565863985,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching pop_Pt111_CO with the 125 reaction SIDT: Pt atom carrying an on-top CO pops out of Pt(111) while a neighbor slides into its site (adsorbate assisted terrace popout with an auxiliary atom, extending a class from Lim et al., J. Phys. Chem. C 2019, 123, 16332); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -201.279855493366,
+   "reactant": -202.6842872051076,
+   "ts": -200.89374338770736
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_pop_Pt111_shipped125": {
+  "barrier_forward": 2.3448316787800536,
+  "barrier_reverse": 0.2324743053773659,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching pop_Pt111 with the 125 reaction SIDT: Pt atom pops out of Pt(111) while a neighbor slides into its site, leaving the vacancy at the neighbor's site (terrace popout with an auxiliary atom, class from Lim et al., J. Phys. Chem. C 2019, 123, 16332); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -185.05664037986043,
+   "reactant": -187.1689977532631,
+   "ts": -184.82416607448306
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_r1_K_Oadatom_Pt111_shipped": {
+  "barrier_forward": 1.0173331950031184,
+  "barrier_reverse": 1.0174492544304599,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching r1_K_Oadatom_Pt111 with the shipped SIDT of the time; validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.99429035468023,
+   "reactant": -196.9941742952529,
+   "ts": -195.97684110024977
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_steppop_Cu211_shipped125": {
+  "barrier_forward": 0.5874514486600617,
+  "barrier_reverse": 0.24462161495671353,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching steppop_Cu211 with the 125 reaction SIDT: with a Cu(211) step edge atom detached, a subsurface Cu atom moves up into the step site it left (interlayer exchange first stage at the upper step edge, class from Lim et al., J. Phys. Chem. C 2019, 123, 16332); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -108.2984108854138,
+   "reactant": -108.64124071911715,
+   "ts": -108.05378927045709
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_steppop_Pd211_shipped125": {
+  "barrier_forward": 1.0053068038858441,
+  "barrier_reverse": 0.11977523887023267,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching steppop_Pd211 with the 125 reaction SIDT: Pd step edge atom of Pd(211) detaches onto the terrace (step edge detachment); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -156.0009543606091,
+   "reactant": -156.8864859256247,
+   "ts": -155.88117912173885
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_t_N_NH_diss_Ru_shipped46": {
+  "barrier_forward": 1.0374839746294242,
+  "barrier_reverse": 1.079943719984385,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching t_N_NH_diss_Ru with the 46 reaction SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -304.66328839003074,
+   "reactant": -304.6208286446758,
+   "ts": -303.58334467004636
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_t_N_OH_H_to_H2O_Ni211_shipped46": {
+  "barrier_forward": 1.0712746979557721,
+  "barrier_reverse": 0.7335638666367572,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching t_N_OH_H_to_H2O_Ni211 with the 46 reaction SIDT (IDPP start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -178.566582535858,
+   "reactant": -178.90429336717702,
+   "ts": -177.83301866922125
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_found_tl_N_HCOO_to_CO2_H_Ir111_shipped46_linear": {
+  "barrier_forward": 0.22318588208668189,
+  "barrier_reverse": 0.25595469359205936,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching tl_N_HCOO_to_CO2_H_Ir111 with the 46 reaction SIDT (linear start); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -303.62105365720805,
+   "reactant": -303.5882848457027,
+   "ts": -303.365098963616
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_CO_O_to_CO2_Pt111_t": {
+  "barrier_forward": 1.3313027208089352,
+  "barrier_reverse": 0.088271141656179,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction CO_O_to_CO2_Pt111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -207.29110270284,
+   "reactant": -208.53413428199275,
+   "ts": -207.2028315611838
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_HCOO_to_CO2_H_Ir111_tl": {
+  "barrier_forward": 0.18582867865922026,
+  "barrier_reverse": 0.726484460501581,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction HCOO_to_CO2_H_Ir111; saddle from a climbing image NEB (MACE fallback of PyntaConfiguration run 3, Sella refined), replacing a higher saddle (forward barrier 0.27 eV); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -305.10499876544037,
+   "reactant": -304.564342983598,
+   "ts": -304.3785143049388
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_NH_diss_Ru_t": {
+  "barrier_forward": 1.0319554309800765,
+  "barrier_reverse": 0.8652094252078655,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction NH_diss_Ru; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -304.3855113945897,
+   "reactant": -304.5522574003619,
+   "ts": -303.5203019693818
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_OH_H_to_H2O_Ni211_t": {
+  "barrier_forward": 1.1111681668068911,
+  "barrier_reverse": 0.7387830684556036,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction OH_H_to_H2O_Ni211; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -178.56340216647584,
+   "reactant": -178.93578726482713,
+   "ts": -177.82461909802024
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_OH_diss_Pt111_t": {
+  "barrier_forward": 0.3076580719223614,
+  "barrier_reverse": 0.9242811867075602,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction OH_diss_Pt111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.63012216018492,
+   "reactant": -196.01349904539973,
+   "ts": -195.70584097347736
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_OH_diss_adatom_tl": {
+  "barrier_forward": 0.8326104011577797,
+  "barrier_reverse": 1.9162487171323903,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction OH_diss_adatom; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -202.07627428346512,
+   "reactant": -200.99263596749051,
+   "ts": -200.16002556633273
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_O_hop_Au111_t": {
+  "barrier_forward": 0.26596705760839257,
+  "barrier_reverse": 0.2062271256926067,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction O_hop_Au111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -95.27329895391519,
+   "reactant": -95.33303888583097,
+   "ts": -95.06707182822258
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_O_hop_near_O_t": {
+  "barrier_forward": 0.7364359082145882,
+  "barrier_reverse": 0.07566236315511787,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction O_hop_near_O; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -197.17132350551668,
+   "reactant": -197.83209705057615,
+   "ts": -197.09566114236156
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_gap_island_attach_Pt111_tl": {
+  "barrier_forward": 0.46200853681199305,
+  "barrier_reverse": 0.1303857637211081,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching the gap reaction island_attach_Pt111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -349.90637171582046,
+   "reactant": -350.23799448891134,
+   "ts": -349.77598595209935
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_CH2_diss_Ni211_c": {
+  "barrier_forward": 0.3260423277959319,
+  "barrier_reverse": 0.5487256783453063,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_CH2_diss_Ni211; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.36289537167482,
+   "reactant": -180.14021202112545,
+   "ts": -179.81416969332952
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_CH3O_dehyd_Cu111_cl": {
+  "barrier_forward": 0.13064454465640551,
+  "barrier_reverse": 0.17344645169080763,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_CH3O_dehyd_Cu111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -136.15211400395913,
+   "reactant": -136.10931209692473,
+   "ts": -135.97866755226832
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_CO_diss_Os0001_c": {
+  "barrier_forward": 1.8855069415653816,
+  "barrier_reverse": 1.5088888495843094,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_CO_diss_Os0001; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -375.84362088458784,
+   "reactant": -376.2202389765689,
+   "ts": -374.3347320350035
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_C_H_assoc_Os0001_c": {
+  "barrier_forward": 0.8870880689612477,
+  "barrier_reverse": 0.43706264430585406,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_C_H_assoc_Os0001; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -372.8443090045272,
+   "reactant": -373.2943344291826,
+   "ts": -372.40724636022134
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_H2O_diss_Pt111_c": {
+  "barrier_forward": 0.8994863117542593,
+  "barrier_reverse": 0.26237682482985747,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_H2O_diss_Pt111; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -200.63729718315304,
+   "reactant": -201.27440667007744,
+   "ts": -200.37492035832318
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_NH2_diss_Ru0001_c": {
+  "barrier_forward": 0.3963395082390093,
+  "barrier_reverse": 0.48411362101307986,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_NH2_diss_Ru0001; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -308.4277809493808,
+   "reactant": -308.34000683660673,
+   "ts": -307.9436673283677
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_N_N_assoc_Ru0001_c": {
+  "barrier_forward": 1.5988400021082612,
+  "barrier_reverse": 0.7497370208760117,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_N_N_assoc_Ru0001; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -307.9108151233463,
+   "reactant": -308.75991810457856,
+   "ts": -307.1610781024703
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_O2_diss_Cu100_c": {
+  "barrier_forward": 0.262984438325816,
+  "barrier_reverse": 1.8646943891629064,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_O2_diss_Cu100; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -120.67448371764199,
+   "reactant": -119.0727737668049,
+   "ts": -118.80978932847908
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "IRC_nn_O2_diss_Cu100_cl": {
+  "barrier_forward": 1.0459403511158314,
+  "barrier_reverse": 2.647312741961926,
+  "comment": "elementary reaction between the IRC endpoints of a saddle found while searching nn_O2_diss_Cu100; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -120.67451234880068,
+   "reactant": -119.07313995795458,
+   "ts": -118.02719960683875
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Ni100_C_vacancy0": {
+  "barrier_forward": 2.398212350417964,
+  "barrier_reverse": 0.7194474742073567,
+  "comment": "restructuring benchmark or test reaction; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -169.65081574584354,
+   "reactant": -171.32958062205415,
+   "ts": -168.9313682716362
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Ni111_CO_t3": {
+  "barrier_forward": 2.385589927694326,
+  "barrier_reverse": 0.40677802820917464,
+  "comment": "restructuring benchmark or test reaction; saddle from pivot based stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -179.25913398714178,
+   "reactant": -181.23794588662693,
+   "ts": -178.8523559589326
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pd211_C__hop2": {
+  "barrier_forward": 1.5194867579128868,
+  "barrier_reverse": 0.898039591020904,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -164.91348024310872,
+   "reactant": -165.5349274100007,
+   "ts": -164.01544065208782
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt111_O__hop9": {
+  "barrier_forward": 0.336482500472556,
+  "barrier_reverse": 0.14385767904707336,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -192.41376929713496,
+   "reactant": -192.60639411856044,
+   "ts": -192.2699116180879
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt211_O__bare": {
+  "barrier_forward": 2.0014129037266457,
+  "barrier_reverse": 0.7462349381467845,
+  "comment": "metal move of a failing restructuring case without its adsorbate; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -183.80606534502982,
+   "reactant": -185.06124331060968,
+   "ts": -183.05983040688304
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt211_O__hop3": {
+  "barrier_forward": 0.7301470093968874,
+  "barrier_reverse": 0.45913883043886017,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.26136105818685,
+   "reactant": -190.53236923714488,
+   "ts": -189.802222227748
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt211_O__hop5": {
+  "barrier_forward": 1.1022607326914908,
+  "barrier_reverse": 0.8120002218023785,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.24210872625576,
+   "reactant": -190.53236923714488,
+   "ts": -189.4301085044534
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt211_O_hop": {
+  "barrier_forward": 0.21842125120883793,
+  "barrier_reverse": 0.8223461664577769,
+  "comment": "restructuring benchmark or test reaction; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -191.13533296840916,
+   "reactant": -190.53140805316022,
+   "ts": -190.31298680195138
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Pt211_Ohop_to_P": {
+  "barrier_forward": 1.1485087710919686,
+  "barrier_reverse": 0.33732905190018414,
+  "comment": "restructuring benchmark or test reaction; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs; rerun 2026-10-31 to record its atom map: the saddle refined with Sella, its vibrational Hessian computed and IRCs run from it (Newton corrected start, imaginary mode step), saved with its own IRC endpoints",
+  "energies": {
+   "product": -190.32415324921737,
+   "reactant": -191.13533296840916,
+   "ts": -189.9868241973172
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "PtCu111_O__bare": {
+  "barrier_forward": 1.9040224788583089,
+  "barrier_reverse": 0.28798161144584355,
+  "comment": "metal move of a failing restructuring case without its adsorbate; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -181.33008799640635,
+   "reactant": -182.9461288638188,
+   "ts": -181.0421063849605
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "PtCu111_O__hop11": {
+  "barrier_forward": 0.36091994688575824,
+  "barrier_reverse": 0.13116365639513106,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.46167814034408,
+   "reactant": -188.6914344308347,
+   "ts": -188.33051448394895
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "PtCu111_O__hop7": {
+  "barrier_forward": 0.513808101514968,
+  "barrier_reverse": 0.39020680783593775,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.56783313715567,
+   "reactant": -188.6914344308347,
+   "ts": -188.17762632931974
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "PtCu111_O__hop9": {
+  "barrier_forward": 0.5536293640786027,
+  "barrier_reverse": 0.3621351453750208,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -188.49994021213112,
+   "reactant": -188.6914344308347,
+   "ts": -188.1378050667561
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Rh100_OH_vacancy1": {
+  "barrier_forward": 1.8388366983453182,
+  "barrier_reverse": 0.9032235929734043,
+  "comment": "restructuring benchmark or test reaction; saddle from pivot based stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -230.00952302557047,
+   "reactant": -230.9451361309424,
+   "ts": -229.10629943259707
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Ru0001_N__bare": {
+  "barrier_forward": 3.0042514662230815,
+  "barrier_reverse": 0.0716076363510183,
+  "comment": "metal move of a failing restructuring case without its adsorbate; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -289.2823811835947,
+   "reactant": -292.21502501346674,
+   "ts": -289.21077354724366
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "Ru0001_N__hop9": {
+  "barrier_forward": 0.5484898845831481,
+  "barrier_reverse": 0.23954712064767136,
+  "comment": "adsorbate hop generated as an intermediate for a failing restructuring case; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.564289903135,
+   "reactant": -300.87323266707045,
+   "ts": -300.3247427824873
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "class_Nhop_Cu100": {
+  "barrier_forward": 1.2683773434433334,
+  "barrier_reverse": 1.2683896152786645,
+  "comment": "reaction class generated to cover restructuring not in the data; saddle from the round 1 generic metal SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -115.33261213228208,
+   "reactant": -115.33259986044675,
+   "ts": -114.06422251700342
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "class_descent_Pt211": {
+  "barrier_forward": 0.44062600261443663,
+  "barrier_reverse": 1.0452730607734395,
+  "comment": "reaction class generated to cover restructuring not in the data; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -190.15885620246652,
+   "reactant": -189.55420914430752,
+   "ts": -189.11358314169308
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "class_unitO_Pt111": {
+  "barrier_forward": 0.17614408007040083,
+  "barrier_reverse": 0.13768781526673024,
+  "comment": "reaction class generated to cover restructuring not in the data; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -197.27666806523374,
+   "reactant": -197.3151243300374,
+   "ts": -197.138980249967
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "class_vac_Cu100": {
+  "barrier_forward": 0.27254492031713085,
+  "barrier_reverse": 0.27254492031346444,
+  "comment": "reaction class generated to cover restructuring not in the data; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -104.42631241099463,
+   "reactant": -104.42631241099829,
+   "ts": -104.15376749068116
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "class_vac_Pt111": {
+  "barrier_forward": 0.9874231301429006,
+  "barrier_reverse": 0.9874231298978486,
+  "comment": "reaction class generated to cover restructuring not in the data; saddle from the heuristic stretch factors; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -180.5153080445872,
+   "reactant": -180.51530804483224,
+   "ts": -179.52788491468934
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_Au_adatom_hop": {
+  "barrier_forward": 0.05623870811891152,
+  "barrier_reverse": 0.06731220989007625,
+  "comment": "Au adatom fcc -> hcp on Au(111); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -92.8214728763115,
+   "reactant": -92.81039937454034,
+   "ts": -92.75416066642143
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_CH2OH_to_CH3O_Cu100": {
+  "barrier_forward": 2.8557091838534348,
+  "barrier_reverse": 1.9160212503722676,
+  "comment": "CH2OH -> CH3O on Cu(100), H moves from O to C (Pynta paper class: intramolecular H shift); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -133.34572533228052,
+   "reactant": -134.2854132657617,
+   "ts": -131.42970408190826
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_H_O_to_OH_Pt211": {
+  "barrier_forward": 0.641890311242804,
+  "barrier_reverse": 1.1354026294518462,
+  "comment": "H + O -> OH at the Pt(211) step (Pynta paper class: X-H association on a stepped facet); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -195.39929510734416,
+   "reactant": -194.90578278913512,
+   "ts": -194.2638924778923
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_H_hop_near_O": {
+  "barrier_forward": 0.2070267699241981,
+  "barrier_reverse": 0.07293598854917605,
+  "comment": "H hop with an O nearby on Pt(111); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -196.21784229540293,
+   "reactant": -196.35193307677795,
+   "ts": -196.14490630685376
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_O_CH3O_to_OH_CH2O_Cu111": {
+  "barrier_forward": 1.1518064199369746,
+  "barrier_reverse": 0.9167660084021918,
+  "comment": "O + CH3O -> OH + CH2O(g) on Cu(111): a methyl H of CH3O (bonded through O in a hollow) moves to an O adatom in a neighboring hollow and CH2O desorbs; reaction generated to cover gaps in the data, endpoints built with PyntaConfiguration's guess builder (RDKit fragment conformers); saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs; rerun 2026-10-31 to record its atom map: the saddle refined with Sella, its vibrational Hessian computed and IRCs run from it (Newton corrected start, imaginary mode step), saved with its own IRC endpoints",
+  "energies": {
+   "product": -142.15513440718354,
+   "reactant": -142.39017481871832,
+   "ts": -141.23836839878135
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_O_hop_Ir111": {
+  "barrier_forward": 0.2126923951902313,
+  "barrier_reverse": 0.31874705929647007,
+  "comment": "O fcc -> hcp on Ir(111); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -285.50558873657303,
+   "reactant": -285.3995340724668,
+   "ts": -285.18684167727656
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_O_hop_near_CO": {
+  "barrier_forward": 0.14254820557516723,
+  "barrier_reverse": 0.3380039608943832,
+  "comment": "O hop next to an on-top CO on Pt(111); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -208.1099029243041,
+   "reactant": -207.91444716898488,
+   "ts": -207.7718989634097
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_Os_adatom_hop": {
+  "barrier_forward": 0.6243280433096174,
+  "barrier_reverse": 0.16647610122788592,
+  "comment": "Os adatom fcc -> hcp on Os(0001); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -369.35448398045196,
+   "reactant": -369.8123359225337,
+   "ts": -369.1880078792241
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_dimer_rotation_Pd111": {
+  "barrier_forward": 0.5360746443925564,
+  "barrier_reverse": 0.536074644301948,
+  "comment": "Pd dimer on Pd(111), one atom hops fcc -> fcc around its partner staying bonded (dimer rotation); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -165.59350643730284,
+   "reactant": -165.59350643739344,
+   "ts": -165.0574317930009
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_dimer_shift_Ir111": {
+  "barrier_forward": 0.38307108335544626,
+  "barrier_reverse": 0.054880744213107846,
+  "comment": "Ir dimer on Ir(111), one atom hops fcc -> hcp staying bonded; reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -292.6187042134683,
+   "reactant": -292.9468945526106,
+   "ts": -292.56382346925517
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_interlayer_up_Cu211": {
+  "barrier_forward": 0.5545558378869089,
+  "barrier_reverse": 0.5879478872812172,
+  "comment": "subsurface Cu atom of Cu(211) moves up into a lower step edge vacancy, leaving a subsurface vacancy (first stage of interlayer exchange, class from Lim et al., J. Phys. Chem. C 2019, 123, 16332); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -105.29199290439301,
+   "reactant": -105.2586008549987,
+   "ts": -104.7040450171118
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_kink_migration_Cu211": {
+  "barrier_forward": 0.4590559233211593,
+  "barrier_reverse": 0.4589819673832807,
+  "comment": "Cu kink atom on Cu(211) hops along the step edge into the step vacancy next to it, moving the kink; reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -105.85049362282011,
+   "reactant": -105.85056757875799,
+   "ts": -105.39151165543683
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_kink_migration_Ni211": {
+  "barrier_forward": 0.6331071659857912,
+  "barrier_reverse": 0.633159287982977,
+  "comment": "Ni kink atom on Ni(211) hops along the step edge into the step vacancy next to it, moving the kink; reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -158.96440577210817,
+   "reactant": -158.96435365011098,
+   "ts": -158.3312464841252
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "gap_vac_Ir111": {
+  "barrier_forward": 1.4416425175477343,
+  "barrier_reverse": 1.4416916736506096,
+  "comment": "vacancy diffusion on Ir(111); reaction generated to cover gaps in the data; saddle from the shipped SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -269.64305600602455,
+   "reactant": -269.6430068499217,
+   "ts": -268.20136433237394
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS104_0": {
+  "barrier_forward": 1.1477350443433068,
+  "barrier_reverse": 0.40569564638011,
+  "comment": "found_TS104_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS207/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -247.04279187715775,
+   "reactant": -247.78483127512095,
+   "ts": -246.63709623077764
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS104_1": {
+  "barrier_forward": 0.7067760064959998,
+  "barrier_reverse": 0.6663908269596845,
+  "comment": "found_TS104_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS213/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -247.16026885883323,
+   "reactant": -247.20065403836955,
+   "ts": -246.49387803187355
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS106_0": {
+  "barrier_forward": 1.1185509387230468,
+  "barrier_reverse": 0.39717531923230354,
+  "comment": "found_TS106_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS209/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -247.09769534702107,
+   "reactant": -247.81907096651182,
+   "ts": -246.70052002778877
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS108_0": {
+  "barrier_forward": 0.26473961729740836,
+  "barrier_reverse": 1.1611286530371672,
+  "comment": "found_TS108_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS134/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -249.42363247022394,
+   "reactant": -248.52724343448418,
+   "ts": -248.26250381718677
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS108_1": {
+  "barrier_forward": 0.26449197976319283,
+  "barrier_reverse": 0.8175555079205026,
+  "comment": "found_TS108_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS144/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -249.08001217049753,
+   "reactant": -248.52694864234022,
+   "ts": -248.26245666257702
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS110_0": {
+  "barrier_forward": 1.0151051501306938,
+  "barrier_reverse": 1.0425176076585956,
+  "comment": "found_TS110_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS211/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -243.42487097416608,
+   "reactant": -243.39745851663818,
+   "ts": -242.3823533665075
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS114_1": {
+  "barrier_forward": 1.387457295615377,
+  "barrier_reverse": 1.0752346284858163,
+  "comment": "found_TS114_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS221/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -259.90067104508086,
+   "reactant": -260.2128937122104,
+   "ts": -258.82543641659504
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS121_0": {
+  "barrier_forward": 0.1498352322967662,
+  "barrier_reverse": 0.6188906897253901,
+  "comment": "found_TS121_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS218/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -299.07914040039924,
+   "reactant": -298.6100849429706,
+   "ts": -298.46024971067385
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS122_0": {
+  "barrier_forward": 0.3939821884498542,
+  "barrier_reverse": 0.11307108266470323,
+  "comment": "found_TS122_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS217/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.0628628315064,
+   "reactant": -300.34377393729153,
+   "ts": -299.9497917488417
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS122_1": {
+  "barrier_forward": 0.8303552304465143,
+  "barrier_reverse": 0.848321783185952,
+  "comment": "found_TS122_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS222/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -300.36338791323954,
+   "reactant": -300.3454213605001,
+   "ts": -299.5150661300536
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS128_0": {
+  "barrier_forward": 1.0839157971513487,
+  "barrier_reverse": 0.6376584132480048,
+  "comment": "found_TS128_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS220/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -381.1155336960117,
+   "reactant": -381.56179107991505,
+   "ts": -380.4778752827637
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS13_0": {
+  "barrier_forward": 0.4365784007844127,
+  "barrier_reverse": 0.36701595224491257,
+  "comment": "found_TS13_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS136/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -280.59221487925004,
+   "reactant": -280.66177732778954,
+   "ts": -280.2251989270051
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS14_0": {
+  "barrier_forward": 0.6846622412278975,
+  "barrier_reverse": 2.0695620073006467,
+  "comment": "found_TS14_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS142/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -283.7275217831407,
+   "reactant": -282.3426220170679,
+   "ts": -281.65795977584
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS14_1": {
+  "barrier_forward": 0.1419616273690849,
+  "barrier_reverse": 0.19453720208099412,
+  "comment": "found_TS14_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS153/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -282.34259855561277,
+   "reactant": -282.29002298090086,
+   "ts": -282.1480613535318
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS16_0": {
+  "barrier_forward": 0.9790664392308486,
+  "barrier_reverse": 0.5144008378616718,
+  "comment": "found_TS16_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS140/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -287.701982493271,
+   "reactant": -288.16664809464015,
+   "ts": -287.1875816554093
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS17_0": {
+  "barrier_forward": 0.19353192733444757,
+  "barrier_reverse": 0.057637530476085885,
+  "comment": "found_TS17_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS138/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -294.81280685579486,
+   "reactant": -294.9487012526532,
+   "ts": -294.7551693253188
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS17_1": {
+  "barrier_forward": 0.11005206071445173,
+  "barrier_reverse": 0.4928620342707859,
+  "comment": "found_TS17_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS150/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -294.19095525663266,
+   "reactant": -293.8081452830763,
+   "ts": -293.6980932223619
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS22_0": {
+  "barrier_forward": 0.44309694181097825,
+  "barrier_reverse": 0.07552495781271773,
+  "comment": "found_TS22_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS145/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -136.57003083047636,
+   "reactant": -136.93760281447462,
+   "ts": -136.49450587266364
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS24_0": {
+  "barrier_forward": 0.2235052255557548,
+  "barrier_reverse": 0.22305094750430499,
+  "comment": "found_TS24_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS148/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -150.47513856745377,
+   "reactant": -150.47559284550522,
+   "ts": -150.25208761994946
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS26_0": {
+  "barrier_forward": 1.6891124627277918,
+  "barrier_reverse": 0.7235410969254303,
+  "comment": "found_TS26_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS146/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -169.324589251336,
+   "reactant": -170.29016061713835,
+   "ts": -168.60104815441056
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS26_1": {
+  "barrier_forward": 0.3182947268331304,
+  "barrier_reverse": 1.3741659535963038,
+  "comment": "found_TS26_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS159/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -169.9951322204973,
+   "reactant": -168.93926099373414,
+   "ts": -168.620966266901
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS33_1": {
+  "barrier_forward": 2.657046097977201,
+  "barrier_reverse": 2.6221650585189593,
+  "comment": "found_TS33_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS154/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -148.64507036120054,
+   "reactant": -148.67995140065878,
+   "ts": -146.02290530268158
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS34_1": {
+  "barrier_forward": 1.2979549970449398,
+  "barrier_reverse": 0.8253660166067789,
+  "comment": "found_TS34_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS163/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -155.8943851542843,
+   "reactant": -156.36697413472245,
+   "ts": -155.06901913767751
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS35_1": {
+  "barrier_forward": 1.7524483772102712,
+  "barrier_reverse": 0.6542487030494613,
+  "comment": "found_TS35_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS158/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -155.29758692745634,
+   "reactant": -156.39578660161715,
+   "ts": -154.64333822440688
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS36_0": {
+  "barrier_forward": 1.3177858911037958,
+  "barrier_reverse": 1.6578865187572092,
+  "comment": "found_TS36_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS151/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -152.22252656507652,
+   "reactant": -151.8824259374231,
+   "ts": -150.5646400463193
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS37_0": {
+  "barrier_forward": 0.21398316494429537,
+  "barrier_reverse": 0.21340791463015307,
+  "comment": "found_TS37_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS155/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -154.65758206107708,
+   "reactant": -154.65815731139122,
+   "ts": -154.44417414644693
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS3_0": {
+  "barrier_forward": 1.0712490767868275,
+  "barrier_reverse": 0.24420204261852518,
+  "comment": "found_TS3_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS135/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -113.59122662188919,
+   "reactant": -114.4182736560575,
+   "ts": -113.34702457927067
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS43_0": {
+  "barrier_forward": 1.055107226016986,
+  "barrier_reverse": 0.6757653855900969,
+  "comment": "found_TS43_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS133/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -155.53347899432737,
+   "reactant": -155.91282083475426,
+   "ts": -154.85771360873727
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS44_0": {
+  "barrier_forward": 0.09249950553407871,
+  "barrier_reverse": 0.3913015659536825,
+  "comment": "found_TS44_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS160/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -156.7134048965231,
+   "reactant": -156.41460283610348,
+   "ts": -156.3221033305694
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS45_0": {
+  "barrier_forward": 0.2552354342909382,
+  "barrier_reverse": 1.8639558744026488,
+  "comment": "found_TS45_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS162/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -154.5585652841769,
+   "reactant": -152.94984484406518,
+   "ts": -152.69460940977424
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS45_1": {
+  "barrier_forward": 0.24082561124600943,
+  "barrier_reverse": 0.5914647294000872,
+  "comment": "found_TS45_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS177/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -153.30009963944056,
+   "reactant": -152.94946052128648,
+   "ts": -152.70863491004047
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS46_0": {
+  "barrier_forward": 0.978367182104364,
+  "barrier_reverse": 1.4915551462229928,
+  "comment": "found_TS46_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS161/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -353.80327581228624,
+   "reactant": -353.2900878481676,
+   "ts": -352.31172066606325
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS47_0": {
+  "barrier_forward": 0.43539186216162307,
+  "barrier_reverse": 0.4496599550901692,
+  "comment": "found_TS47_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS164/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -369.02592603619416,
+   "reactant": -369.0116579432656,
+   "ts": -368.576266081104
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS50_0": {
+  "barrier_forward": 0.6963081339064274,
+  "barrier_reverse": 0.8312032695537823,
+  "comment": "found_TS50_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS167/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -368.88095381356123,
+   "reactant": -368.7460586779139,
+   "ts": -368.04975054400745
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS50_1": {
+  "barrier_forward": 0.2608221287049446,
+  "barrier_reverse": 0.27631082162059784,
+  "comment": "found_TS50_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS171/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -368.7459952061175,
+   "reactant": -368.7305065132019,
+   "ts": -368.46968438449693
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS51_0": {
+  "barrier_forward": 0.5405053673588327,
+  "barrier_reverse": 0.2509168401706461,
+  "comment": "found_TS51_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS166/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -378.51016056859845,
+   "reactant": -378.79974909578664,
+   "ts": -378.2592437284278
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS51_1": {
+  "barrier_forward": 0.06445043081959057,
+  "barrier_reverse": 0.48280297088047064,
+  "comment": "found_TS51_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS174/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -378.52451436181695,
+   "reactant": -378.1061618217561,
+   "ts": -378.0417113909365
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS54_0": {
+  "barrier_forward": 1.0718223709114056,
+  "barrier_reverse": 1.0726260459090042,
+  "comment": "found_TS54_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS168/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -225.86711072750674,
+   "reactant": -225.86630705250914,
+   "ts": -224.79448468159774
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS58_0": {
+  "barrier_forward": 1.9422532335488825,
+  "barrier_reverse": 1.3930391639522952,
+  "comment": "found_TS58_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS173/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -222.97986028667714,
+   "reactant": -223.52907435627372,
+   "ts": -221.58682112272484
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS59_0": {
+  "barrier_forward": 1.0234753191187735,
+  "barrier_reverse": 1.0437519085606937,
+  "comment": "found_TS59_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS172/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -225.82411017629227,
+   "reactant": -225.80383358685035,
+   "ts": -224.78035826773157
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS60_0": {
+  "barrier_forward": 1.5055464673153551,
+  "barrier_reverse": 0.9834873536342457,
+  "comment": "found_TS60_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS175/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -234.3740202243116,
+   "reactant": -234.89607933799272,
+   "ts": -233.39053287067736
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS60_1": {
+  "barrier_forward": 1.3855725448939893,
+  "barrier_reverse": 1.0020571605510895,
+  "comment": "found_TS60_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS180/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -234.3740202243116,
+   "reactant": -234.7575356086545,
+   "ts": -233.37196306376052
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS64_0": {
+  "barrier_forward": 0.0966959934090994,
+  "barrier_reverse": 0.14863984308919953,
+  "comment": "found_TS64_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS165/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -229.04161469128005,
+   "reactant": -228.98967084159995,
+   "ts": -228.89297484819085
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS65_0": {
+  "barrier_forward": 1.231551026713504,
+  "barrier_reverse": 1.0951069804990823,
+  "comment": "found_TS65_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS178/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -237.18753332234573,
+   "reactant": -237.32397736856015,
+   "ts": -236.09242634184665
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS66_0": {
+  "barrier_forward": 1.1667311435468264,
+  "barrier_reverse": 1.580873537899123,
+  "comment": "found_TS66_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS179/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -223.70692667208394,
+   "reactant": -223.29278427773164,
+   "ts": -222.12605313418482
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS66_1": {
+  "barrier_forward": 0.20830317853565816,
+  "barrier_reverse": 0.2193534744436647,
+  "comment": "found_TS66_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS185/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -223.30527380845217,
+   "reactant": -223.29422351254416,
+   "ts": -223.0859203340085
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS68_0": {
+  "barrier_forward": 0.4300463901722651,
+  "barrier_reverse": 0.3479670465668221,
+  "comment": "found_TS68_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS182/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -216.63980036452472,
+   "reactant": -216.72187970813016,
+   "ts": -216.2918333179579
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS69_0": {
+  "barrier_forward": 0.050510000472797856,
+  "barrier_reverse": 1.4452596208812736,
+  "comment": "found_TS69_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS169/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -221.30490242839468,
+   "reactant": -219.9101528079862,
+   "ts": -219.8596428075134
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS69_1": {
+  "barrier_forward": 1.543459031415921,
+  "barrier_reverse": 1.5120408215482826,
+  "comment": "found_TS69_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS176/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -220.7399676583578,
+   "reactant": -220.77138586822545,
+   "ts": -219.22792683680953
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS6_1": {
+  "barrier_forward": 0.1363446639211503,
+  "barrier_reverse": 0.1120913918662012,
+  "comment": "found_TS6_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS139/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -123.75133700717106,
+   "reactant": -123.77559027922601,
+   "ts": -123.63924561530486
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS70_0": {
+  "barrier_forward": 0.3811746146177484,
+  "barrier_reverse": 0.38366536083026404,
+  "comment": "found_TS70_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS130/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.75769957497806,
+   "reactant": -212.75520882876555,
+   "ts": -212.3740342141478
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS73_0": {
+  "barrier_forward": 0.08606068474549033,
+  "barrier_reverse": 1.1004419227139977,
+  "comment": "found_TS73_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS186/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -217.16897673491238,
+   "reactant": -216.15459549694387,
+   "ts": -216.06853481219838
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS73_1": {
+  "barrier_forward": 0.11290260372967964,
+  "barrier_reverse": 0.15595291985692938,
+  "comment": "found_TS73_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS193/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -216.15456966101377,
+   "reactant": -216.11151934488652,
+   "ts": -215.99861674115684
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS74_0": {
+  "barrier_forward": 1.2264168673134463,
+  "barrier_reverse": 1.1129730599585912,
+  "comment": "found_TS74_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS183/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -224.55092308684922,
+   "reactant": -224.66436689420408,
+   "ts": -223.43795002689063
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS75_0": {
+  "barrier_forward": 1.1108248853253713,
+  "barrier_reverse": 1.7221587230413888,
+  "comment": "found_TS75_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS187/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -222.96933203510085,
+   "reactant": -222.35799819738483,
+   "ts": -221.24717331205946
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS75_1": {
+  "barrier_forward": 0.16195362454365636,
+  "barrier_reverse": 0.37799080459939205,
+  "comment": "found_TS75_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS199/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -222.35764922845914,
+   "reactant": -222.1416120484034,
+   "ts": -221.97965842385975
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS76_1": {
+  "barrier_forward": 0.28905128980213135,
+  "barrier_reverse": 0.29800353543373603,
+  "comment": "found_TS76_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS189/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -234.40752928279906,
+   "reactant": -234.39857703716746,
+   "ts": -234.10952574736532
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS7_0": {
+  "barrier_forward": 0.3362791631665232,
+  "barrier_reverse": 0.34181787301372424,
+  "comment": "found_TS7_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS137/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -135.57981950026095,
+   "reactant": -135.57428079041375,
+   "ts": -135.23800162724723
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS7_1": {
+  "barrier_forward": 0.5728941026237919,
+  "barrier_reverse": 0.21259147950647161,
+  "comment": "found_TS7_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS143/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -135.26848778510958,
+   "reactant": -135.6287904082269,
+   "ts": -135.0558963056031
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS81_0": {
+  "barrier_forward": 0.5915177126672688,
+  "barrier_reverse": 0.1257323714970653,
+  "comment": "found_TS81_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS188/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -480.5547885201073,
+   "reactant": -481.0205738612775,
+   "ts": -480.42905614861024
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS81_1": {
+  "barrier_forward": 0.3228975305500512,
+  "barrier_reverse": 0.28682581071251434,
+  "comment": "found_TS81_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS197/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -480.4882140232198,
+   "reactant": -480.52428574305736,
+   "ts": -480.2013882125073
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS84_0": {
+  "barrier_forward": 1.241686105190496,
+  "barrier_reverse": 1.2168348335845565,
+  "comment": "found_TS84_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS191/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.88902115142264,
+   "reactant": -212.91387242302858,
+   "ts": -211.67218631783808
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS87_1": {
+  "barrier_forward": 0.31830708384219975,
+  "barrier_reverse": 0.20815728972920056,
+  "comment": "found_TS87_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS204/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.52903179978807,
+   "reactant": -212.63918159390107,
+   "ts": -212.32087451005887
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS88_0": {
+  "barrier_forward": 0.9447765775163361,
+  "barrier_reverse": 1.1560814135385726,
+  "comment": "found_TS88_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS194/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -209.23902751477178,
+   "reactant": -209.02772267874954,
+   "ts": -208.0829461012332
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS89_0": {
+  "barrier_forward": 0.7865699298368725,
+  "barrier_reverse": 1.8350292238214934,
+  "comment": "found_TS89_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS195/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -222.01467007702738,
+   "reactant": -220.96621078304275,
+   "ts": -220.17964085320588
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS89_1": {
+  "barrier_forward": 0.6098400558730077,
+  "barrier_reverse": 0.6082258714414195,
+  "comment": "found_TS89_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS202/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -220.96459659861117,
+   "reactant": -220.96621078304275,
+   "ts": -220.35637072716975
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS91_0": {
+  "barrier_forward": 0.10484872521018929,
+  "barrier_reverse": 0.1427401347847308,
+  "comment": "found_TS91_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS200/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -208.22982402424927,
+   "reactant": -208.19193261467473,
+   "ts": -208.08708388946454
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS91_1": {
+  "barrier_forward": 0.9220312066771612,
+  "barrier_reverse": 0.16265267889878032,
+  "comment": "found_TS91_1 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS206/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -207.43132348602575,
+   "reactant": -208.19070201380413,
+   "ts": -207.26867080712697
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS93_0": {
+  "barrier_forward": 0.270609486929942,
+  "barrier_reverse": 0.40497824564454277,
+  "comment": "found_TS93_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS190/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -210.37897498952535,
+   "reactant": -210.24460623081075,
+   "ts": -209.9739967438808
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS96_0": {
+  "barrier_forward": 0.28344796217476187,
+  "barrier_reverse": 0.5934603757712011,
+  "comment": "found_TS96_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS203/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -214.4370784626451,
+   "reactant": -214.12706604904866,
+   "ts": -213.8436180868739
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS97_0": {
+  "barrier_forward": 0.9124293349792651,
+  "barrier_reverse": 1.1405032491639702,
+  "comment": "found_TS97_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS208/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -209.82555704412766,
+   "reactant": -209.59748312994296,
+   "ts": -208.6850537949637
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "mlip_test_found_TS98_0": {
+  "barrier_forward": 0.8163353714391235,
+  "barrier_reverse": 0.818482400038107,
+  "comment": "found_TS98_0 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS205/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -232.87694522571093,
+   "reactant": -232.87479819711194,
+   "ts": -232.05846282567282
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "nn_H2_diss_Cu111": {
+  "barrier_forward": 0.5828209571524354,
+  "barrier_reverse": 0.6704990401906485,
+  "comment": "H2(g) -> 2H on Cu(111); reaction generated to cover bonds between adsorbate atoms; saddle from the 69 reaction column SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -116.96596067496176,
+   "reactant": -116.87828259192355,
+   "ts": -116.29546163477112
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "nn_NO_diss_Ru0001": {
+  "barrier_forward": 0.48529184862559305,
+  "barrier_reverse": 1.9428136549627197,
+  "comment": "NO -> N + O on Ru(0001); reaction generated to cover bonds between adsorbate atoms; saddle from the 69 reaction column SIDT; MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -307.443733797179,
+   "reactant": -305.98621199084187,
+   "ts": -305.5009201422163
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Au111_hop_N_hollow_to_hollow": {
+  "barrier_forward": 0.4717852183911191,
+  "barrier_reverse": 0.5720364857606484,
+  "comment": "test_Au111_hop_N_hollow_to_hollow from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS4/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -119.99905196713557,
+   "reactant": -119.89880069976604,
+   "ts": -119.42701548137492
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Au111_vacancy": {
+  "barrier_forward": 0.41655113627975027,
+  "barrier_reverse": 0.41655113627975027,
+  "comment": "test_Au111_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS0/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -111.29875030791092,
+   "reactant": -111.29875030791092,
+   "ts": -110.88219917163117
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Au111_vacancy_with_H": {
+  "barrier_forward": 0.4061124151504174,
+  "barrier_reverse": 0.4061124151504174,
+  "comment": "test_Au111_vacancy_with_H from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS1/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -114.66283784905919,
+   "reactant": -114.66283784905919,
+   "ts": -114.25672543390877
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Co0001_vacancy": {
+  "barrier_forward": 0.7494015881781024,
+  "barrier_reverse": 0.7494015881781024,
+  "comment": "test_Co0001_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS9/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -260.58866775886065,
+   "reactant": -260.58866775886065,
+   "ts": -259.83926617068255
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Co0001_vacancy_with_OH": {
+  "barrier_forward": 0.8280060823125837,
+  "barrier_reverse": 0.665860583276924,
+  "comment": "test_Co0001_vacancy_with_OH from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS10/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -271.3446311422667,
+   "reactant": -271.50677664130234,
+   "ts": -270.67877055898975
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_adatom_hop_with_O": {
+  "barrier_forward": 0.4438894052365754,
+  "barrier_reverse": 0.4438894052365754,
+  "comment": "test_Cu100_adatom_hop_with_O from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS21/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -146.2988584804961,
+   "reactant": -146.2988584804961,
+   "ts": -145.85496907525953
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_diss_NH_to_N_H": {
+  "barrier_forward": 1.929970395406741,
+  "barrier_reverse": 0.996641780845323,
+  "comment": "test_Cu100_diss_NH_to_N_H from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS27/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -147.88214306734565,
+   "reactant": -148.81547168190707,
+   "ts": -146.88550128650033
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_exchange_diffusion_with_C": {
+  "barrier_forward": 0.8147907772727478,
+  "barrier_reverse": 0.9672364041304036,
+  "comment": "test_Cu100_exchange_diffusion_with_C from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS18/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -147.015360247063,
+   "reactant": -146.86291462020534,
+   "ts": -146.0481238429326
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_exchange_diffusion_with_N": {
+  "barrier_forward": 0.8185606521992668,
+  "barrier_reverse": 1.0108038139588302,
+  "comment": "test_Cu100_exchange_diffusion_with_N from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS20/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -147.1218751958687,
+   "reactant": -146.92963203410915,
+   "ts": -146.11107138190988
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_vacancy_with_C": {
+  "barrier_forward": 0.45825223434570717,
+  "barrier_reverse": 0.45825223434570717,
+  "comment": "test_Cu100_vacancy_with_C from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS19/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -140.56739591013982,
+   "reactant": -140.56739591013982,
+   "ts": -140.10914367579412
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu100_vacancy_with_H": {
+  "barrier_forward": 0.4066780693783585,
+  "barrier_reverse": 0.4066780693783585,
+  "comment": "test_Cu100_vacancy_with_H from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS22/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -136.93760281447462,
+   "reactant": -136.93760281447462,
+   "ts": -136.53092474509626
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu111_8x8_hop_N_hollow_to_hollow": {
+  "barrier_forward": 0.21238744723939362,
+  "barrier_reverse": 0.251932284482848,
+  "comment": "test_Cu111_8x8_hop_N_hollow_to_hollow from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS31/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -145.91718132741642,
+   "reactant": -145.87763649017296,
+   "ts": -145.66524904293357
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu111_8x8_vacancy": {
+  "barrier_forward": 0.5563039817002959,
+  "barrier_reverse": 0.5563039817002959,
+  "comment": "test_Cu111_8x8_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS30/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -135.39972969681799,
+   "reactant": -135.39972969681799,
+   "ts": -134.8434257151177
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Cu211_exchange_diffusion": {
+  "barrier_forward": 0.8463779912632674,
+  "barrier_reverse": 0.3292381971454006,
+  "comment": "test_Cu211_exchange_diffusion from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS38/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -141.1317854179506,
+   "reactant": -141.64892521206846,
+   "ts": -140.8025472208052
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ir111_adatom_hop": {
+  "barrier_forward": 0.16403607012898647,
+  "barrier_reverse": 0.29546247427271055,
+  "comment": "test_Ir111_adatom_hop from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS48/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -359.47724672329485,
+   "reactant": -359.34582031915113,
+   "ts": -359.18178424902214
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ir111_vacancy_with_OH": {
+  "barrier_forward": 1.3723081294988901,
+  "barrier_reverse": 1.3723081294988901,
+  "comment": "test_Ir111_vacancy_with_OH from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS46/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -353.2727281366541,
+   "reactant": -353.2727281366541,
+   "ts": -351.9004200071552
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni100_adatom_hop_with_N": {
+  "barrier_forward": 0.566163880233006,
+  "barrier_reverse": 0.566163880233006,
+  "comment": "test_Ni100_adatom_hop_with_N from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS52/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -218.91979389164115,
+   "reactant": -218.91979389164115,
+   "ts": -218.35363001140814
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni100_exchange_diffusion": {
+  "barrier_forward": 0.8899236822021805,
+  "barrier_reverse": 0.8899236822021805,
+  "comment": "test_Ni100_exchange_diffusion from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS53/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -210.0576286788455,
+   "reactant": -210.0576286788455,
+   "ts": -209.16770499664332
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni100_exchange_diffusion_with_CO": {
+  "barrier_forward": 0.8950984880790998,
+  "barrier_reverse": 0.8950984880790998,
+  "comment": "test_Ni100_exchange_diffusion_with_CO from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS54/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -225.69290916179122,
+   "reactant": -225.69290916179122,
+   "ts": -224.79781067371212
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni100_vacancy": {
+  "barrier_forward": 0.5649280179583798,
+  "barrier_reverse": 0.5649280179583798,
+  "comment": "test_Ni100_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS55/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -200.32467671262705,
+   "reactant": -200.32467671262705,
+   "ts": -199.75974869466867
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni111_vacancy": {
+  "barrier_forward": 0.7084887087681011,
+  "barrier_reverse": 0.7084887087681011,
+  "comment": "test_Ni111_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS61/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -203.3871699092946,
+   "reactant": -203.3871699092946,
+   "ts": -202.6786812005265
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ni211_exchange_diffusion": {
+  "barrier_forward": 1.2064607511840393,
+  "barrier_reverse": 1.2064607511840393,
+  "comment": "test_Ni211_exchange_diffusion from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS67/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.75769957497806,
+   "reactant": -212.75769957497806,
+   "ts": -211.55123882379402
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Os0001_vacancy": {
+  "barrier_forward": 1.9456690262092593,
+  "barrier_reverse": 1.9456690262092593,
+  "comment": "test_Os0001_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS77/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -443.2849987969965,
+   "reactant": -443.2849987969965,
+   "ts": -441.33932977078723
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pd111_adatom_hop_with_C": {
+  "barrier_forward": 0.0862165977108873,
+  "barrier_reverse": 0.8024090885542989,
+  "comment": "test_Pd111_adatom_hop_with_C from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS83/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -211.77153658705572,
+   "reactant": -211.0553440962123,
+   "ts": -210.96912749850142
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pd111_adatom_hop_with_OH": {
+  "barrier_forward": 0.5647240224765255,
+  "barrier_reverse": 0.5880863320933827,
+  "comment": "test_Pd111_adatom_hop_with_OH from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS84/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -212.75036114084395,
+   "reactant": -212.7269988312271,
+   "ts": -212.16227480875057
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pd211_exchange_diffusion": {
+  "barrier_forward": 0.9702380130425752,
+  "barrier_reverse": 0.9702380130425752,
+  "comment": "test_Pd211_exchange_diffusion from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS92/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -202.71696894306532,
+   "reactant": -202.71696894306532,
+   "ts": -201.74673093002275
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pd211_hop_N_hollow_to_hollow_near_CO": {
+  "barrier_forward": 0.5292381569989857,
+  "barrier_reverse": 0.6650226776786496,
+  "comment": "test_Pd211_hop_N_hollow_to_hollow_near_CO from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS95/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -221.43078380788992,
+   "reactant": -221.29499928721026,
+   "ts": -220.76576113021127
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pt111alloy_assoc_NH2_H_to_NH3": {
+  "barrier_forward": 0.9528221591008901,
+  "barrier_reverse": 1.7676635483361451,
+  "comment": "test_Pt111alloy_assoc_NH2_H_to_NH3 from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS107/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -251.19981896041486,
+   "reactant": -250.3849775711796,
+   "ts": -249.4321554120787
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pt211_dimer": {
+  "barrier_forward": 0.3776256022446489,
+  "barrier_reverse": 1.0088097651021144,
+  "comment": "test_Pt211_dimer from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS109/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -244.5879472327986,
+   "reactant": -243.95676306994113,
+   "ts": -243.57913746769648
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pt211_vacancy": {
+  "barrier_forward": 1.0354775004747978,
+  "barrier_reverse": 0.45040264309656663,
+  "comment": "test_Pt211_vacancy from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS111/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -227.67278736172273,
+   "reactant": -228.25786221910096,
+   "ts": -227.22238471862616
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Pt211_vacancy_with_CO": {
+  "barrier_forward": 0.9346660977570878,
+  "barrier_reverse": 0.9346660977570878,
+  "comment": "test_Pt211_vacancy_with_CO from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS110/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -243.45399098053352,
+   "reactant": -243.45399098053352,
+   "ts": -242.51932488277643
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Rh100_adatom_hop": {
+  "barrier_forward": 0.8674678618723419,
+  "barrier_reverse": 0.8674678618723419,
+  "comment": "test_Rh100_adatom_hop from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS117/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -285.5960864403153,
+   "reactant": -285.5960864403153,
+   "ts": -284.72861857844293
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Rh100_diss_COH_to_C_OH": {
+  "barrier_forward": 1.0673376966204842,
+  "barrier_reverse": 1.3177050023737138,
+  "comment": "test_Rh100_diss_COH_to_C_OH from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS121/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -299.07914040039924,
+   "reactant": -298.828773094646,
+   "ts": -297.7614353980255
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Rh100_exchange_diffusion": {
+  "barrier_forward": 0.5857206600196037,
+  "barrier_reverse": 0.5857206600196037,
+  "comment": "test_Rh100_exchange_diffusion from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS116/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -285.5960864403153,
+   "reactant": -285.5960864403153,
+   "ts": -285.0103657802957
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Rh100_exchange_diffusion_with_C": {
+  "barrier_forward": 0.8918100377435962,
+  "barrier_reverse": 0.6523545383994929,
+  "comment": "test_Rh100_exchange_diffusion_with_C from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS118/0): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -294.30913856655263,
+   "reactant": -294.54859406589674,
+   "ts": -293.65678402815314
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ },
+ "test_Ru0001_vacancy_with_H": {
+  "barrier_forward": 1.3499694504401987,
+  "barrier_reverse": 1.4005426919580373,
+  "comment": "test_Ru0001_vacancy_with_H from PyntaConfiguration run /Users/msj5470/jobs/pynta/pynta_mlip_configs_test_neb (TS125/1): the transition state and the minima it was found between; out of sample test set (pynta_mlip_configs_test); MACE-MH-1 (oc20_usemppbe head, D3 dispersion); validated by forward and reverse IRCs",
+  "energies": {
+   "product": -363.10482259853734,
+   "reactant": -363.0542493570195,
+   "ts": -361.7042799065793
+  },
+  "level_of_theory": "MACE-MH-1, oc20_usemppbe head, D3 dispersion (mace-mh-1.model)"
+ }
+}

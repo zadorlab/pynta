@@ -13,6 +13,10 @@ from importlib import import_module
 import numpy as np
 import copy
 import json
+import sys
+import pickle
+import tempfile
+import subprocess
 
 def sites_match(site1,site2,slab,tol=0.5):
     """determine if two sites match
@@ -430,3 +434,51 @@ def to_dict(self):
                 out_dict[attr] = to_dict
                 
     return out_dict
+
+class CallTimeLimitError(Exception):
+    """raised by call_with_time_limit when the call does not finish in time"""
+    pass
+
+def call_with_time_limit(func,args=(),kwargs=None,time_limit=None):
+    """
+    call func(*args,**kwargs) in a separate Python process and return its result, killing the process and raising
+    CallTimeLimitError if it takes longer than time_limit seconds (None: no limit); unlike signal based limits this also
+    stops compiled code that never returns to the interpreter (ex: the VF2 graph matching of the molecule package)
+    func must be importable from its module by its name and its arguments and result picklable, an exception raised by
+    func is raised again here
+    """
+    kwargs = kwargs if kwargs else dict()
+    with tempfile.TemporaryDirectory() as d:
+        fin,fout = os.path.join(d,"in.pkl"),os.path.join(d,"out.pkl")
+        with open(fin,"wb") as f:
+            pickle.dump((func.__module__,func.__qualname__,args,kwargs),f)
+        try:
+            p = subprocess.run([sys.executable,"-c","from pynta.utils import call_from_files; call_from_files({!r},{!r})".format(fin,fout)],
+                               capture_output=True,text=True,timeout=time_limit)
+        except subprocess.TimeoutExpired:
+            raise CallTimeLimitError("{} did not finish within {} s".format(func.__qualname__,time_limit))
+        if not os.path.exists(fout):
+            raise RuntimeError("{} failed in its process: {}".format(func.__qualname__,p.stderr.strip()[-2000:]))
+        with open(fout,"rb") as f:
+            ok,value = pickle.load(f)
+    if not ok:
+        raise value
+    return value
+
+def call_from_files(fin,fout):
+    """the child side of call_with_time_limit: call the function described in the pickle fin and pickle (ok, result or exception) to fout"""
+    with open(fin,"rb") as f:
+        module,name,args,kwargs = pickle.load(f)
+    func = import_module(module)
+    for part in name.split("."):
+        func = getattr(func,part)
+    try:
+        out = (True,func(*args,**kwargs))
+    except Exception as e:
+        out = (False,e)
+    try:
+        data = pickle.dumps(out)
+    except Exception:
+        data = pickle.dumps((False,RuntimeError(repr(out[1]))))
+    with open(fout,"wb") as f:
+        f.write(data)

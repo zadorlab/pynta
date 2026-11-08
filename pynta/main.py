@@ -1,7 +1,9 @@
 from pynta.tasks import *
+from pynta.transitionstate import get_atom_bond_starting_points, iter_referenceable_atom_bond_guesses, get_atom_bond_mol_map
 from pynta.mol import get_adsorbate, generate_unique_site_additions, get_name,generate_unique_placements
 from pynta.adsorbate import generate_adsorbate_guesses
 from pynta.coveragedependence import *
+from pynta.postprocessing import get_element_counts, get_atom_bond_reference_coefficients, read_atom_bond_reference_slab
 from molecule.molecule import Molecule
 import ase.build
 from ase.io import read, write
@@ -741,6 +743,478 @@ class CoverageDependence:
             self.setup_pairs_calculations()
         if run_active_learning:
             self.setup_active_learning_loop()
+        wf = Workflow(self.fws, name=self.label)
+        self.launchpad.add_wf(wf)
+        if launch:
+            self.launch()
+
+
+class PyntaConfiguration:
+    """
+    Fireworks workflow for elementary reactions between configurations in the site-less atom-bond representation (every
+    atom, including every metal atom, explicit, see atoms_to_atom_bond_mol), which can involve restructuring of the surface
+
+    Every distinct configuration (reactant or product of any reaction, compared by atom-bond connectivity) is handled
+    once: a 3D guess is built from the best starting point among the structures in slab_paths and the configurations
+    already optimized in path/Configurations (fewest bond changes, see rank_atom_bond_starting_points), optimized with
+    spring potentials and then freely, and the optimized structures with the configuration's bonding get vibrations.
+    For every reaction the optimized product is moved onto the frame of the optimized reactant by a symmetry operation
+    of the slab, at the place the reaction yaml's labels put it relative to the reactant (this also covers reactions
+    between equivalent configurations, ex: vacancy diffusion), and transition state guesses built between them are
+    optimized with spring potentials (stretch factors from the bond stretch factor SIDT) and then to saddle points with
+    Sella, and every unique saddle point gets vibrations and IRCs whose endpoints are checked against the reactant and
+    product.
+
+    Thermochemistry and rate coefficients (postprocess_configurations) are computed relative to reference slabs and gas
+    phase references (CH4, H2O, H2 and NH3, computed in path/References/Gas), accounting for the vibrations of every free
+    atom: each configuration's composition is matched by a combination of its reaction's reference slabs (ex: (N-1)/N
+    of an N atom slab for a configuration with a vacancy) plus the gas references for the nonmetal atoms left over (see
+    get_atom_bond_reference_coefficients), which is checked when the workflow is built, along with the degrees of
+    freedom (the guesses built from the input slabs must have the fixed atoms and surface cell of a reference slab, see
+    check_reference_degrees_of_freedom). A reference slab is a folder
+    with slab.xyz (or slab_init.xyz to be optimized, with FixAtoms constraints), the workflow optimizes it if needed
+    before generating any guesses of the configurations it references, and computes the vibrations of its free atoms
+    (vib.json_vib.json) if they are missing. Postprocessing runs each time a
+    configuration, transition state or reference finishes, over everything finished.
+
+    Inputs:
+        path: directory of the run
+        rxns_file: reaction yaml file (see write_atom_bond_reaction_yaml), a list of reactions with labeled "reactant" and
+            "product" atom-bond adjacency lists (every atom of the system) and optionally a "reaction" name
+        slab_paths: path or list of paths to slab like structures the configurations can be generated from, atoms fixed
+            by FixAtoms constraints in these stay fixed in every calculation
+        starting_point_paths: optional additional starting points: xyz files, reference slab folders, configuration
+            folders, Configurations folders or run folders of earlier runs (see get_atom_bond_starting_points), the
+            configurations optimized in this run's Configurations folder are always used as well
+        software, software_kwargs: calculator used for the optimizations, vibrations and IRCs
+        label: name of the workflow
+        reference_slab_paths: reference slab folder or list of folders used for every reaction without "reference_slabs"
+            (a folder or list of folders) in the reaction yaml, a configuration in several reactions must have the same
+            reference slabs in all of them
+        software_kwargs_gas: software_kwargs for the gas phase references (default software_kwargs)
+        fmaxopt, fmaxhard: force convergence threshold (eV/A) of the configuration, transition state, reference slab and
+            gas phase reference optimizations, and the largest maximum force at which an optimization that does not
+            converge within its steps (opt_steps, ts_opt_steps) is still accepted, with its lowest force structure
+        postprocess: if True the thermochemistry and rate coefficients are computed in the workflow (postprocessing
+            fireworks after each configuration, transition state and reference), which requires reference slabs for every
+            reaction; without it they can be computed afterwards with postprocess_configurations as long as reference
+            slabs are given (the reference slabs and gas phase references are computed and the reference checks applied
+            whenever every reaction has reference slabs)
+        metal, facet: labels for the RMG libraries
+        vibration_method: "standard" (finite differences displacing one atom at a time, vibrations_firework) or "colored"
+            (colored finite differences displacing atoms whose neighborhoods within the cutoff do not overlap together,
+            colored_vibrations_firework, neglecting couplings beyond the cutoff, which saves force calculations when the
+            cell is much larger than the cutoff), used for the configurations, transition states and reference slabs
+            (the gas references use the standard method)
+        vibration_cutoff: colored vibration cutoff (Angstrom), by default the middle of the largest gap between the metal
+            neighbor shells of the input slabs (get_colored_vibration_cutoff, searched within vibration_cutoff_window
+            times the nearest neighbor distance: the first shell of fcc and hcp metals, the first two of bcc metals,
+            and the actual gap in alloys), the same for every calculation; a ValueError asks for it if the shells are
+            not clearly separated
+        vibration_cutoff_window: range of the default cutoff in units of the metal nearest neighbor distance
+        vibration_delta: finite difference displacement (Angstrom) of the colored vibrations
+        parallel_vibrations: if True each displaced structure of the colored vibrations is its own firework (ex: for DFT)
+        mapping_time_limit: seconds a configuration estimate (or retry) may spend mapping the configuration onto its
+            starting points before it stops (graph matching can take effectively forever for some heavily rearranged
+            structures), the estimate then fails and the starting point it stopped at is skipped by later attempts
+            (Configurations/<config>/mapping_timeouts.json), so the retry can try others; None for no limit
+        found_reactions: if True a transition state whose IRCs do not give its reaction, but that has an imaginary
+            frequency and IRC endpoints with different bonding, adds the reaction between its IRC endpoints to the run
+            (TS<n> "found_TS<i>_<j>" in reactions.json, IRC endpoints that are not the reactant or product structure
+            become structures of the configurations they match or of new configurations, whose vibrations are then
+            computed), so its barrier and rate coefficients are postprocessed like the others' (see
+            register_atom_bond_found_reaction)
+        neb_fallback: if True a transition state guess whose IRCs do not validate gets a new guess (TS<i>/<m>, "source"
+            "neb") from the highest image of a climbing image nudged elastic band between its reactant and product at the
+            harmonic level of theory (harm_f_software), which is optimized to a saddle point, gets vibrations and is
+            validated by IRCs like the spring based guesses (a failing band guess does not start another band, see
+            AtomBondNEBTask)
+        neb_kwargs: keyword arguments of get_atom_bond_neb_ts_guess (ex: nimages, fmax, steps)
+
+    Outputs (similar to Pynta runs):
+        path/Configurations/<config>/info.json: the configuration's adjacency list and the reactions it is in
+        path/Configurations/<config>/<k>/: guess k, <k>_init.xyz, guess.json (its starting point), spring_<k>.xyz,
+            <k>.xyz (optimized), trajectories and vib.json_vib.json
+        path/TS<i>/info.json: reaction i, its reactant and product configurations and its guesses
+        path/TS<i>/<j>/: guess j, init.xyz, product.xyz (aligned product), ts_guess.json, spring.xyz, opt.xyz (saddle point), trajectories,
+            vib.json_vib.json, irc_forward.traj, irc_reverse.traj, irc_forward_end.xyz, irc_reverse_end.xyz and
+            irc_validation.json; a guess from a nudged elastic band (neb_fallback) has neb.xyz and neb.traj in place of
+            init.xyz and spring.xyz
+        path/configurations.json: the configurations, the reactions they are reactants and products of and their reference
+            slabs, path/reactions.json: the reactions, their configurations and reference slabs
+        path/References/Gas/<species>/0/: gas phase references (0.xyz and vib.json_vib.json)
+        path/thermo_library.py, path/reaction_library/, path/postprocessing.json: thermochemistry and kinetics
+    """
+    def __init__(self,path,rxns_file,slab_paths,software,software_kwargs,label,launchpad_path=None,fworker_path=None,
+                 reset_launchpad=False,queue=False,njobs_queue=0,queue_adapter_path=None,num_jobs=25,socket=False,
+                 TS_opt_software_kwargs=None,harm_f_software=None,harm_f_software_kwargs=None,
+                 fmaxopt=0.02,fmaxhard=0.05,opt_steps=500,ts_opt_steps=500,spring_fmax=0.05,spring_steps=500,opt_method="BFGS",
+                 fmaxirc=0.1,irc_steps=70,irc_relax_fmax=0.02,irc_dx_scales=(1.0,),
+                 opt_constraints=["freeze fixed"],vib_constraints=["freeze fixed"],
+                 stretch_model="sidt",stretch_tree_file=None,min_stretch_factor=0.9,max_num_ts_guesses=None,max_num_starting_points=1,max_retry_rounds=2,
+                 configuration_guess_kwargs=None,ts_guess_kwargs=None,reference_slab_paths=None,software_kwargs_gas=None,
+                 postprocess=True,metal="",facet="",starting_point_paths=None,vibration_method="standard",vibration_cutoff=None,
+                 vibration_cutoff_window=(1.05,1.5),vibration_delta=0.01,parallel_vibrations=False,mapping_time_limit=1800,
+                 found_reactions=True,neb_fallback=True,neb_kwargs=None):
+        self.path = os.getcwd() if path is None else os.path.abspath(path)
+        self.rxns_file = rxns_file
+        self.slab_paths = self.get_paths(slab_paths)
+        self.starting_point_paths = self.get_paths(starting_point_paths)
+        #every starting point a configuration guess can be built from, resolved when each estimate runs
+        self.starting_points = self.slab_paths + self.starting_point_paths + [os.path.join(self.path,"Configurations")]
+        self.software = software
+        self.software_kwargs = software_kwargs
+        self.label = label
+        self.socket = socket
+
+        self.software_kwargs_TS = deepcopy(software_kwargs)
+        if TS_opt_software_kwargs:
+            for key,val in TS_opt_software_kwargs.items():
+                self.software_kwargs_TS[key] = val
+        #the spring optimizations only need to get close, so they can use a cheaper calculator (ex: a machine learning potential)
+        self.harm_f_software = harm_f_software if harm_f_software is not None else software
+        self.harm_f_software_kwargs = harm_f_software_kwargs if harm_f_software is not None else software_kwargs
+
+        self.fmaxopt = fmaxopt
+        self.fmaxhard = fmaxhard
+        self.opt_steps = opt_steps
+        self.ts_opt_steps = ts_opt_steps
+        self.spring_fmax = spring_fmax
+        self.spring_steps = spring_steps
+        self.opt_method = opt_method
+        self.fmaxirc = fmaxirc
+        self.irc_steps = irc_steps
+        self.irc_relax_fmax = irc_relax_fmax
+        self.irc_dx_scales = list(irc_dx_scales)
+        self.opt_constraints = opt_constraints
+        self.vib_constraints = vib_constraints
+        self.stretch_model = stretch_model
+        self.stretch_tree_file = stretch_tree_file
+        self.min_stretch_factor = min_stretch_factor
+        self.max_num_ts_guesses = max_num_ts_guesses
+        self.max_num_starting_points = max_num_starting_points
+        self.max_retry_rounds = max_retry_rounds
+        self.configuration_guess_kwargs = configuration_guess_kwargs
+        self.ts_guess_kwargs = ts_guess_kwargs
+        self.reference_slab_paths = self.get_paths(reference_slab_paths)
+        self.software_kwargs_gas = software_kwargs_gas if software_kwargs_gas is not None else software_kwargs
+        if vibration_method not in ["standard","colored"]:
+            raise ValueError("vibration_method must be \"standard\" or \"colored\", not {}".format(vibration_method))
+        self.vib_generator = "colored_vibrations_firework" if vibration_method == "colored" else "vibrations_firework"
+        self.vib_kwargs = dict()
+        if vibration_method == "colored":
+            if vibration_cutoff is None: #one cutoff for every calculation, so the configurations and references match
+                vibration_cutoff = get_colored_vibration_cutoff([read(p) for p in self.slab_paths],window=vibration_cutoff_window)
+                logger.info("Colored vibration cutoff {:.3f} A, between the metal neighbor shells of the input slabs".format(vibration_cutoff))
+            self.vib_kwargs = {"cutoff": vibration_cutoff, "delta": vibration_delta, "parallel": parallel_vibrations}
+        self.mapping_time_limit = mapping_time_limit
+        self.found_reactions = found_reactions
+        self.neb_fallback = neb_fallback
+        self.neb_kwargs = neb_kwargs if neb_kwargs else dict()
+        self.postprocess = postprocess
+        self.postprocess_obj_dict = {"run_path": self.path, "metal": metal, "facet": facet} if postprocess else None
+
+        for p in self.slab_paths:
+            if not any(isinstance(c,FixAtoms) for c in read(p).constraints):
+                logger.warning("{} has no fixed atoms, every atom will be optimized and vibrated".format(p))
+
+        if launchpad_path:
+            launchpad = LaunchPad.from_file(launchpad_path)
+        else:
+            launchpad = LaunchPad()
+        if reset_launchpad:
+            launchpad.reset('', require_password=False)
+        self.launchpad = launchpad
+
+        if fworker_path:
+            self.fworker = FWorker.from_file(fworker_path)
+        else:
+            self.fworker = FWorker()
+        self.queue = queue
+        self.njobs_queue = njobs_queue
+        self.qadapter = load_object_from_file(queue_adapter_path) if queue else None
+        self.num_jobs = num_jobs
+
+        with open(self.rxns_file,'r') as f:
+            self.rxns_list = yaml.safe_load(f)
+        for i,rxn in enumerate(self.rxns_list):
+            rxn["index"] = i
+            if "reaction" not in rxn.keys():
+                rxn["reaction"] = "rxn"+str(i)
+            rxn["reference_slabs"] = self.get_paths(rxn["reference_slabs"]) if "reference_slabs" in rxn.keys() else self.reference_slab_paths
+            if postprocess and not rxn["reference_slabs"]:
+                raise ValueError("Reaction {} has no reference slabs, set reference_slab_paths or reference_slabs in the reaction yaml "
+                                 "(or postprocess=False)".format(rxn["reaction"]))
+        #with reference slabs for every reaction the references are computed and checked (with or without postprocessing in the workflow)
+        self.references = all(rxn["reference_slabs"] for rxn in self.rxns_list)
+        if not self.references and any(rxn["reference_slabs"] for rxn in self.rxns_list):
+            raise ValueError("Give reference slabs for every reaction or for none, missing for {}".format(
+                             [rxn["reaction"] for rxn in self.rxns_list if not rxn["reference_slabs"]]))
+
+        self.configurations = None
+        self.configuration_fw_dict = dict()
+        self.reference_slab_fw_dict = dict()
+        self.ts_estimates = []
+        self.fws = []
+        logger.info('PyntaConfiguration class is initiated')
+
+    @staticmethod
+    def get_paths(paths):
+        """list of absolute paths from a path, list of paths or None"""
+        if paths is None:
+            return []
+        return [os.path.abspath(p) for p in ([paths] if isinstance(paths,str) else paths)]
+
+
+    def generate_configurations(self):
+        """
+        identifies the unique configurations (reactants and products of the reactions, compared by their atom-bond
+        connectivity) and names them config0, config1, ..., each reaction gets the names of its reactant and product
+        configurations and the mappings of its reactant and product Molecules' atoms onto theirs ("reactant_configuration_map",
+        "product_configuration_map"), writes path/configurations.json, path/reactions.json and
+        path/Configurations/<config>/info.json
+        each configuration gets the reference slabs of its reactions, a configuration with different reference slabs in
+        different reactions or whose composition cannot be referenced by its reference slabs and the gas phase
+        references (get_atom_bond_reference_coefficients) raises a ValueError
+        """
+        configurations = []
+        mols = []
+        for rxn in self.rxns_list:
+            for side in ["reactant","product"]:
+                mol = atom_bond_mol_from_adjacency_list(rxn[side])
+                for c,m in zip(configurations,mols):
+                    if atom_bond_mols_isomorphic(mol,m):
+                        mol_map = get_atom_bond_mol_map(mol,m)
+                        break
+                else:
+                    for a in mol.atoms:
+                        a.label = ""
+                    c = {"name": "config"+str(len(configurations)), "adjlist": mol.to_adjacency_list(), "reactant_of": [], "product_of": []}
+                    configurations.append(c)
+                    mols.append(mol)
+                    mol_map = {i:i for i in range(len(mol.atoms))} #the configuration is this Molecule, in its atom order
+                rxn[side+"_configuration"] = c["name"]
+                #the reaction Molecule's atoms -> the configuration Molecule's atoms, which the configuration's structures track
+                rxn[side+"_configuration_map"] = {str(k):int(v) for k,v in mol_map.items()}
+                c[side+"_of"].append(rxn["index"])
+                if "reference_slabs" not in c.keys():
+                    c["reference_slabs"] = rxn["reference_slabs"]
+                elif sorted(c["reference_slabs"]) != sorted(rxn["reference_slabs"]):
+                    raise ValueError("Configuration {} has the reference slabs {} in one reaction and {} in reaction {}, a configuration "
+                                     "must have the same reference slabs in every reaction".format(c["name"],c["reference_slabs"],
+                                     rxn["reference_slabs"],rxn["reaction"]))
+        if self.references:
+            reference_slabs = {d: read_atom_bond_reference_slab(d) for d in {d for c in configurations for d in c["reference_slabs"]}}
+            for c,mol in zip(configurations,mols):
+                try:
+                    c["reference_coefficients"],c["gas_reference_composition"] = get_atom_bond_reference_coefficients(
+                        get_element_counts([a.element.symbol for a in mol.atoms]),
+                        [get_element_counts(reference_slabs[d].get_chemical_symbols()) for d in c["reference_slabs"]])
+                except ValueError as e:
+                    raise ValueError("Configuration {} (in reactions {}) cannot be referenced by its reference slabs {}: {}".format(
+                                     c["name"],sorted(set(c["reactant_of"]+c["product_of"])),c["reference_slabs"],e))
+            self.check_reference_degrees_of_freedom(configurations,mols,reference_slabs)
+        self.configurations = configurations
+        for c in configurations:
+            os.makedirs(os.path.join(self.path,"Configurations",c["name"]),exist_ok=True)
+            with open(os.path.join(self.path,"Configurations",c["name"],"info.json"),"w") as f:
+                json.dump(c,f)
+        with open(os.path.join(self.path,"configurations.json"),"w") as f:
+            json.dump(configurations,f)
+        with open(os.path.join(self.path,"reactions.json"),"w") as f:
+            json.dump([{k: rxn[k] for k in ["index","reaction","reactant","product","reactant_configuration","product_configuration",
+                        "reference_slabs"]} for rxn in self.rxns_list],f)
+
+    def setup_reference_slabs(self):
+        """
+        Sets up fireworks completing every reference slab folder (see atom_bond_reference_slab_fireworks): the slab is
+        optimized and its free atom vibrations computed if they are missing (with or without postprocessing), followed
+        by the postprocessing if it is on; the configuration guesses wait for the optimizations of their reference slabs
+        (setup_configurations)
+        """
+        for d in sorted({d for c in self.configurations for d in c["reference_slabs"]}):
+            fws,fwopt = atom_bond_reference_slab_fireworks(d,self.software,self.software_kwargs,opt_method=self.opt_method,
+                            fmaxopt=self.fmaxopt,opt_steps=self.opt_steps,fmaxhard=self.fmaxhard,socket=self.socket,
+                            postprocess_obj_dict=self.postprocess_obj_dict,
+                            vib_generator=self.vib_generator,vib_kwargs=self.vib_kwargs)
+            self.fws.extend(fws)
+            if fwopt is not None:
+                self.reference_slab_fw_dict[d] = fwopt
+
+    def setup_gas_references(self):
+        """
+        Sets up fireworks computing the gas phase references needed by the configurations (atom_bond_gas_reference_fireworks),
+        each followed by postprocessing
+        """
+        elements = {e for c in self.configurations for e in c["gas_reference_composition"].keys()}
+        pbc = tuple(bool(x) for x in read(self.slab_paths[0]).pbc)
+        self.fws.extend(atom_bond_gas_reference_fireworks(os.path.join(self.path,"References","Gas"),elements,self.software,
+                        self.software_kwargs_gas,pbc=pbc,opt_method=self.opt_method,fmaxopt=self.fmaxopt,fmaxhard=self.fmaxhard,
+                        opt_steps=self.opt_steps,socket=self.socket,postprocess_obj_dict=self.postprocess_obj_dict))
+
+    def check_reference_degrees_of_freedom(self,configurations,mols,reference_slabs):
+        """
+        quick checks before any calculation that the configurations can be referenced to their reference slabs in
+        postprocessing: a configuration's frozen atoms and surface cell are inherited from the structure its guess is built
+        from, and the configuration estimates (and retries) only use starting points whose frozen atoms and surface cell are
+        those of one of the configuration's reference slabs (atom_bond_frozen_atoms_match), so at least one starting point
+        available before the run (input slabs, starting_point_paths and configurations already in the run's
+        Configurations folder) must have them, otherwise a ValueError is raised (this only compares coordinates, the
+        guesses themselves are built and checked in the configuration estimates). The vibrations must cover exactly the
+        free atoms, so vib_constraints must be ["freeze fixed"] (a ValueError otherwise) and opt_constraints should keep
+        the fixed atoms of the starting structures (a warning otherwise). reference_slabs maps each reference slab folder
+        to its structure.
+        """
+        if self.vib_constraints != ["freeze fixed"]:
+            raise ValueError("Postprocessing needs the vibrations of every free atom, vib_constraints must be [\"freeze fixed\"], not {}".format(
+                             self.vib_constraints))
+        if "freeze fixed" not in self.opt_constraints:
+            logger.warning("opt_constraints {} do not keep the fixed atoms of the starting structures, the configurations may not "
+                           "match their reference slabs' fixed atoms".format(self.opt_constraints))
+        starts = get_atom_bond_starting_points(self.starting_points)
+        frames = dict() #reference slab folders -> starting points with their frozen atoms
+        for c in configurations:
+            key = tuple(sorted(c["reference_slabs"]))
+            if key not in frames:
+                refs = [reference_slabs[d] for d in key]
+                frames[key] = [xyz for xyz,atoms in starts if any(atom_bond_frozen_atoms_match(atoms,ref) for ref in refs)]
+            if len(frames[key]) == 0:
+                raise ValueError("Configuration {} has no input slab or starting point with the frozen atoms and surface cell of its reference "
+                                 "slabs {} ({}), the reference slabs need the same frozen atoms as the starting points".format(c["name"],
+                                 c["reference_slabs"],"; ".join("{}: its frozen atoms or surface cell do not match".format(xyz) for xyz,atoms in starts)))
+
+    def get_configuration_obj_dicts(self):
+        """
+        spring optimization, optimization and vibration settings for the configurations (see atom_bond_configuration_workflow)
+        """
+        spring_obj_dict = {"software": self.harm_f_software, "software_kwargs": self.harm_f_software_kwargs,
+                           "opt_method": self.opt_method, "fmax": self.spring_fmax, "steps": self.spring_steps}
+        opt_obj_dict = {"software": self.software, "software_kwargs": self.software_kwargs, "socket": self.socket,
+                        "opt_method": self.opt_method, "run_kwargs": {"fmax": self.fmaxopt, "steps": self.opt_steps},
+                        "fmaxhard": self.fmaxhard, "constraints": self.opt_constraints}
+        vib_obj_dict = dict(self.vib_kwargs,software=self.software,socket=self.socket,software_kwargs=self.software_kwargs,
+                            constraints=self.vib_constraints)
+        return spring_obj_dict,opt_obj_dict,vib_obj_dict
+
+    def get_configuration_estimate_obj_dict(self):
+        """
+        AtomBondConfigurationEstimate parameters shared by every configuration (optimization and vibration settings)
+        """
+        spring_obj_dict,opt_obj_dict,vib_obj_dict = self.get_configuration_obj_dicts()
+        return {"spring_obj_dict": spring_obj_dict, "opt_obj_dict": opt_obj_dict, "vib_obj_dict": vib_obj_dict,
+                "vib_generator": self.vib_generator, "guess_kwargs": self.configuration_guess_kwargs,
+                "mapping_time_limit": self.mapping_time_limit,
+                "postprocess_obj_dict": self.postprocess_obj_dict}
+
+    def setup_configurations(self):
+        """
+        Sets up fireworks to generate an initial guess for each configuration from its best starting point, optimize the
+        guesses with spring potentials and then freely and compute vibrations for the unique optimized structures with
+        the configuration's bonding, the guesses wait for their reference slabs to be optimized (setup_reference_slabs)
+        """
+        for c in self.configurations:
+            task = AtomBondConfigurationEstimate(dict(self.get_configuration_estimate_obj_dict(),mol=c["adjlist"],name=c["name"],
+                    path=os.path.join(self.path,"Configurations",c["name"]),starting_points=self.starting_points,
+                    max_num_starting_points=self.max_num_starting_points,spawn_jobs=True,
+                    reference_slabs=c["reference_slabs"] if self.references else None))
+            parents = [self.reference_slab_fw_dict[d] for d in c["reference_slabs"] if d in self.reference_slab_fw_dict]
+            fw = Firework([task],parents=parents,name="Configguess"+c["name"],spec={"_priority": 10})
+            self.configuration_fw_dict[c["name"]] = fw
+            self.fws.append(fw)
+
+    def setup_transition_states(self,configurations_finished=False):
+        """
+        Sets up fireworks to generate transition state guesses for each reaction between its optimized reactant and
+        product configurations, optimize each guess with spring potentials and then to a saddle point, and run
+        vibrational and validated IRC calculations on each unique saddle point
+        """
+        #the same settings as the configurations (the vibrations must match for the postprocessing), except the spring
+        #optimization keeps the reacting bonds at their transition state lengths and the optimization finds a saddle point
+        spring_obj_dict,opt_obj_dict,vib_obj_dict = self.get_configuration_obj_dicts()
+        spring_obj_dict = dict(spring_obj_dict,guard_rails=False)
+        opt_obj_dict = dict(opt_obj_dict,software_kwargs=self.software_kwargs_TS,run_kwargs={"fmax": self.fmaxopt, "steps": self.ts_opt_steps},
+                            sella=True,order=1)
+        irc_obj_dict = {"software": self.software, "software_kwargs": self.software_kwargs,
+                        "dx_scales": self.irc_dx_scales, "constraints": self.opt_constraints,
+                        "irc_kwargs": {"fmax": self.fmaxirc, "steps": self.irc_steps, "relax_fmax": self.irc_relax_fmax}}
+        if self.found_reactions:
+            irc_obj_dict["found_reaction_obj_dict"] = {"run_path": self.path, "vib_obj_dict": vib_obj_dict, "vib_generator": self.vib_generator,
+                                                       "postprocess_obj_dict": self.postprocess_obj_dict}
+        if self.neb_fallback:
+            #the band's guesses are validated by IRCs with the same settings, which do not start another band
+            irc_obj_dict["neb_obj_dict"] = {"software": spring_obj_dict["software"], "software_kwargs": spring_obj_dict["software_kwargs"],
+                                            "neb_kwargs": self.neb_kwargs, "opt_obj_dict": opt_obj_dict, "vib_obj_dict": vib_obj_dict,
+                                            "irc_obj_dict": dict(irc_obj_dict), "vib_generator": self.vib_generator}
+        for i,rxn in enumerate(self.rxns_list):
+            ts_path = os.path.join(self.path,"TS"+str(i))
+            os.makedirs(ts_path,exist_ok=True)
+            task = AtomBondTSEstimate({"rxn": {k: rxn[k] for k in ["reactant","product","index","reaction"]}, "ts_path": ts_path,
+                    "reactant_path": os.path.join(self.path,"Configurations",rxn["reactant_configuration"]),
+                    "product_path": os.path.join(self.path,"Configurations",rxn["product_configuration"]),
+                    "spring_obj_dict": spring_obj_dict, "opt_obj_dict": opt_obj_dict, "vib_obj_dict": vib_obj_dict,
+                    "irc_obj_dict": irc_obj_dict, "stretch_model": self.stretch_model, "stretch_tree_file": self.stretch_tree_file,
+                    "min_stretch_factor": self.min_stretch_factor, "ts_guess_kwargs": self.ts_guess_kwargs,
+                    "max_num_ts_guesses": self.max_num_ts_guesses, "spawn_jobs": True,
+                    "defer_missing": self.max_retry_rounds > 0 and not configurations_finished,
+                    "postprocess_obj_dict": self.postprocess_obj_dict, "vib_generator": self.vib_generator})
+            self.ts_estimates.append({"reactant_configuration": rxn["reactant_configuration"],
+                                      "product_configuration": rxn["product_configuration"], "task": dict(task)})
+            parents = [] if configurations_finished else [self.configuration_fw_dict[rxn["reactant_configuration"]],
+                                                          self.configuration_fw_dict[rxn["product_configuration"]]]
+            parents = [fw for k,fw in enumerate(parents) if fw not in parents[:k]] #reactant and product can be the same configuration
+            fw = Firework([task],parents=parents,name="TS"+str(i)+"est",spec={"_allow_fizzled_parents": True,"_priority": 10})
+            self.fws.append(fw)
+
+    def setup_retry(self):
+        """
+        Sets up a firework that, once every configuration optimization has finished, retries configurations that failed
+        from a better starting point if one is now available (ex: another optimized configuration) and adds the
+        transition state estimates that were deferred because of them, see AtomBondConfigurationRetry
+        """
+        task = AtomBondConfigurationRetry({"configurations": [{"name": c["name"], "adjlist": c["adjlist"],
+                                                                "reference_slabs": c["reference_slabs"] if self.references else None}
+                                                               for c in self.configurations],
+                "configurations_path": os.path.join(self.path,"Configurations"), "starting_points": self.starting_points,
+                "estimate_obj_dict": self.get_configuration_estimate_obj_dict(), "ts_estimates": self.ts_estimates,
+                "max_retry_rounds": self.max_retry_rounds, "retry_round": 0})
+        fw = Firework([task],parents=list(self.configuration_fw_dict.values()),name="Configretry0",
+                      spec={"_allow_fizzled_parents": True,"_priority": 10})
+        self.fws.append(fw)
+
+    def launch(self,single_job=False):
+        """
+        Call appropriate rapidfire function
+        """
+        if self.queue:
+            rapidfirequeue(self.launchpad,self.fworker,self.qadapter,njobs_queue=self.njobs_queue,nlaunches="infinite")
+        elif not self.queue and (self.num_jobs == 1 or single_job):
+            rapidfire(self.launchpad,self.fworker,nlaunches="infinite")
+        else:
+            #Fireworks' multiprocess launcher needs fork (its data server cannot be pickled for spawn, the macOS default)
+            import multiprocessing
+            if multiprocessing.get_start_method(allow_none=True) != "fork":
+                multiprocessing.set_start_method("fork",force=True)
+            launch_multiprocess(self.launchpad,self.fworker,"INFO","infinite",self.num_jobs,5)
+
+    def execute(self,calculate_configurations=True,calculate_transition_states=True,launch=True):
+        """
+        generate and launch a PyntaConfiguration Fireworks Workflow
+        if calculate_configurations is true generates firework jobs for the configurations, otherwise assumes they are
+        already in path/Configurations
+        if calculate_transition_states is true generates firework jobs for the transition states
+        if launch is true launches the fireworks workflow in infinite mode...this generates a process that will continue to spawn jobs
+        if launch is false the Fireworks workflow is added to the launchpad, where it can be launched separately using fireworks commands
+        """
+        self.generate_configurations()
+        self.setup_reference_slabs() #before the configurations, whose guesses wait for the reference slab optimizations
+        if calculate_configurations:
+            self.setup_configurations()
+        if calculate_transition_states:
+            self.setup_transition_states(configurations_finished=(not calculate_configurations))
+        if calculate_configurations and self.max_retry_rounds > 0:
+            self.setup_retry()
+        if self.references:
+            self.setup_gas_references()
         wf = Workflow(self.fws, name=self.label)
         self.launchpad.add_wf(wf)
         if launch:

@@ -264,6 +264,24 @@ def get_cp(th,T,dT=0.01):
     elif isinstance(th,IdealGasThermo):
         return (th.get_enthalpy(T+dT,verbose=False) - th.get_enthalpy(T-dT,verbose=False))/(2*dT)
 
+hc_over_kB = 6.62607e-34 * 2.99792458e8 / 1.38065e-23 * 1.0E2  # K * cm, converts frequencies in cm^-1 to temperatures
+
+def get_harmonic_vibrational_thermo(freqs,temperatures,R=8.3144621):
+    """
+    harmonic oscillator log partition function, entropy, enthalpy (H(T)-H(0) without the ZPE) and heat capacity of a
+    set of vibrational frequencies (cm^-1) at each temperature, as used in the thermochemistry of Blondal et al.
+    https://doi.org/10.1021/acscatal.2c03378 (the log of Q is returned since Q overflows for many modes at high T)
+    returns ln(Q), S [J/(mol K)], dH [J/mol] and Cv [J/(mol K)] arrays
+    """
+    temperatures = np.asarray(temperatures,dtype=float)
+    x = hc_over_kB * np.outer(1.0/temperatures,np.asarray(freqs,dtype=float).reshape(-1))  # dimensionless, temperatures x freqs
+    e = np.exp(-x)
+    logQ = np.sum(-np.log(1.0 - e),axis=1)
+    S = R * np.sum(-np.log(1.0 - e) + x * e / (1.0 - e),axis=1)
+    dH = R * temperatures * np.sum(x * e / (1.0 - e),axis=1)
+    Cv = R * np.sum(x ** 2.0 * e / (1.0 - e) ** 2.0,axis=1)
+    return logQ,S,dH,Cv
+
 def get_nasa_for_species(th,dT=0.01):
     
     if isinstance(th,HarmonicThermo):
@@ -636,32 +654,13 @@ class SurfaceConfiguration:
                  mol=None,
                  delta_sidt=None):
 
-        # start by defining some physical constants
-        self.R = 8.3144621  # ideal Gas constant in J/mol-K
-        self.kB = 1.38065e-23  # Boltzmann constant in J/K
-        self.h = 6.62607e-34  # Planck constant in J*s
-        self.c = 2.99792458e8  # speed of light in m/s
-        self.amu = 1.6605e-27  # atomic mass unit in kg
-        self.Avogadro = 6.0221E23  # mole^-1
-        self.GHz_to_Hz = 1.0E9  # convert rotational constants from GHz to Hz
-        self.invcm_to_invm = 1.0E2  # convert cm^-1 to m^-1, for frequencies
-        self.P_ref = 1.0E5  # reference pressure, 1 bar = 1E5 Pascal
-        self.hartree_to_kcalpermole = 627.5095  # convert hartree/molecule to kcal/mol
-        self.hartree_to_kJpermole = 2627.25677  # convert hartree/molecule to kJ/mol
-        self.eV_to_kJpermole = 96.485  # convert eV/molecule to kJ/mol
-
-
-        self.T_switch = 1000.0  # K, switching temperature in NASA polynomial. Default. can overwrite.
+        self._set_thermo_constants()
 
         # System specific stuff
         area = np.linalg.norm(np.cross(atoms.cell[0], atoms.cell[1]))
         self.unit_cell_area_per_site = (area * 10 ** -20) / sites_per_cell  # m2 - using surface area per binding site
         self.cutoff_frequency = cutoff_freq  # cm^-1
         self.twoD_gas = False
-        self.dHfatct = {'CH4': -66.540, 'H2O': -238.903, 'H2': 0,
-                        'NH3': -38.563}  # heats of formation (0K) in kJ/mol from the ATcT database for the reference species, version 1.202
-        self.dHrxnatct = {'H2-2H': 432.0680600, 'O2-2O': 493.6871,
-                          'N2-2N': 941.165}  # Heats of the dissociation reactions in the gas phase from the ATcT database, version 1.202
         self.delta_sidt = delta_sidt
         self.atoms = atoms
         self.slab = slab
@@ -712,13 +711,32 @@ class SurfaceConfiguration:
         if not self.is_TS and self.freqs[1].real < self.cutoff_frequency:
             self.twoD_gas = True
 
+        self.cat_element = metal
+
+    def _set_thermo_constants(self):
+        """physical constants, ATcT reference data and the temperature grid of the thermochemistry"""
+        self.R = 8.3144621  # ideal Gas constant in J/mol-K
+        self.kB = 1.38065e-23  # Boltzmann constant in J/K
+        self.h = 6.62607e-34  # Planck constant in J*s
+        self.c = 2.99792458e8  # speed of light in m/s
+        self.amu = 1.6605e-27  # atomic mass unit in kg
+        self.Avogadro = 6.0221E23  # mole^-1
+        self.GHz_to_Hz = 1.0E9  # convert rotational constants from GHz to Hz
+        self.invcm_to_invm = 1.0E2  # convert cm^-1 to m^-1, for frequencies
+        self.P_ref = 1.0E5  # reference pressure, 1 bar = 1E5 Pascal
+        self.hartree_to_kcalpermole = 627.5095  # convert hartree/molecule to kcal/mol
+        self.hartree_to_kJpermole = 2627.25677  # convert hartree/molecule to kJ/mol
+        self.eV_to_kJpermole = 96.485  # convert eV/molecule to kJ/mol
+        self.T_switch = 1000.0  # K, switching temperature in NASA polynomial. Default. can overwrite.
+        self.dHfatct = {'CH4': -66.540, 'H2O': -238.903, 'H2': 0,
+                        'NH3': -38.563}  # heats of formation (0K) in kJ/mol from the ATcT database for the reference species, version 1.202
+        self.dHrxnatct = {'H2-2H': 432.0680600, 'O2-2O': 493.6871,
+                          'N2-2N': 941.165}  # Heats of the dissociation reactions in the gas phase from the ATcT database, version 1.202
         temperature = [298.15]  # NOTE 298.15 must be first for the NASA polynomial routine to work!
         self.T_low = 300.0
         self.T_high = 2000.0
         self.dT = 10.0  # temperature increment
         self.temperature = np.append(temperature, np.arange(self.T_low, self.T_high + self.dT, self.dT))
-
-        self.cat_element = metal
               
     def to_dict(self):
         return to_dict(self)
@@ -797,38 +815,10 @@ class SurfaceConfiguration:
         self.Cp_trans = Cp_trans[1:-1]
 
     def get_vibrational_thermo(self):
-        units = self.h * self.c / self.kB * self.invcm_to_invm  # K * cm
-        amu = self.amu
-        kB = self.kB
-        h = self.h
-        P_ref = self.P_ref
-        mass = float(self.adsorbate_mass)
-
-        # initialize the arrays for the partition function, entropy, enthalpy,
-        # and heat capacity.
-        Q_vib = np.ones(len(self.temperature)+2)
-        S_vib = np.zeros(len(self.temperature)+2)
-        dH_vib = np.zeros(len(self.temperature)+2)
-        Cv_vib = np.zeros(len(self.temperature)+2)
-
-        for (t, temp) in enumerate([10.0]+self.temperature.tolist()+[1.0e7]):
-            for (n, nu) in enumerate(self.freqs):
-                if (self.twoD_gas == True and n <= 1) or nu == 0:  # skip the first two if we do 2D gas and skip if frequency was imaginary (no real component)
-                    continue
-                else:
-                    # where did these equations come from
-                    x = nu * units / temp  # cm^-1 * K cm / K = dimensionless
-                    # I think this is to collect the ZPE
-                    Q_vib[t] *= 1.0 / (1.0 - np.exp(- x))
-                    # This one I found in thermochem source
-                    S_vib[t] += -np.log(1.0 - np.exp(- x)) + x * np.exp(- x) / (1.0 - np.exp(- x))
-                    # This one I also found
-                    dH_vib[t] += x * np.exp(- x) / (1.0 - np.exp(- x))
-                    # Where is this from?
-                    Cv_vib[t] += x ** 2.0 * np.exp(- x) / (1.0 - np.exp(- x)) ** 2.0
-            S_vib[t] *= self.R
-            dH_vib[t] *= self.R * temp
-            Cv_vib[t] *= self.R
+        # skip the first two if we do 2D gas and skip if frequency was imaginary (no real component)
+        freqs = [nu for (n, nu) in enumerate(self.freqs) if not ((self.twoD_gas == True and n <= 1) or nu == 0)]
+        logQ_vib,S_vib,dH_vib,Cv_vib = get_harmonic_vibrational_thermo(freqs,[10.0]+self.temperature.tolist()+[1.0e7])
+        Q_vib = np.exp(logQ_vib)
 
         self.Cv0_vib = Cv_vib[0] #all J-mol-K
         self.Cvinf_vib = Cv_vib[-1]
@@ -1662,9 +1652,9 @@ def write_rmg_libraries(path,spc_dict,spc_dict_thermo,ts_dict,metal,facet):
         
         if reaction_text == "":
             reaction_text += kin.create_RMG_header("reaction_library",lib_short_desc="",lib_long_desc="")
-            reaction_text += kin.rmg_kinetics_text.replace("{index}",str(index)) 
-            index += 1
-            reaction_text += "\n"
+        reaction_text += kin.rmg_kinetics_text.replace("{index}",str(index))
+        index += 1
+        reaction_text += "\n"
     
     if os.path.exists(os.path.join(path,"reaction_library")):
         shutil.rmtree(os.path.join(path,"reaction_library"))
@@ -1945,3 +1935,576 @@ def analyze_covdep_sample_data(config_name,coad_name,Ncoad_energy_dict,path,pynt
                             config_Es.append(None)
                             
     return configs_3D,config_Es,config_E_correction,config_xyzs,config_mols
+#------------------------------------------------------------------------------------------------------------------------
+#thermochemistry and kinetics for PyntaConfiguration runs on the site-less atom-bond representation (every atom explicit,
+#vibrations computed for every free atom): configurations are referenced to reference slabs, which play the role of the
+#vacant site, plus the usual gas phase references (CH4, H2O, H2 and NH3)
+
+atom_bond_gas_reference_names = {"C": "C", "O": "O", "H": "[H][H]", "N": "N"} #Pynta's species folder names for CH4, H2O, H2 and NH3
+atom_bond_gas_reference_molecules = {"C": "CH4", "O": "H2O", "H": "H2", "N": "NH3"}
+
+def get_atom_bond_reference_coefficients(composition,slab_compositions,tol=1.0e-6):
+    """
+    express a configuration's composition through reference slabs and gas phase references: metal atoms only come from
+    the reference slabs, so the coefficient of each reference slab (the fraction of it used, ex: (N-1)/N for a
+    configuration with a vacancy in an N atom reference slab) solves the metal element balances, and the nonmetal atoms
+    left over (which can be negative, ex: when a reference slab has an adsorbate the configuration lacks) come from the
+    gas phase references, which exist for C, H, O and N
+
+    Args:
+        composition: dictionary of the element counts of the configuration
+        slab_compositions: list of dictionaries of the element counts of the reference slabs
+
+    Returns:
+        the list of reference slab coefficients and the dictionary of nonmetal element counts left for the gas phase
+        references
+
+    Raises ValueError when the configuration cannot be referenced: its metal composition is not a combination of the
+    reference slab compositions (an additional reference slab is needed, ex: the ratio of two alloy metals differs
+    from that of the only alloy reference slab), the reference slabs are not independent in their metal compositions
+    (the coefficients would not be unique), or nonmetal atoms without a gas phase reference are left over
+    """
+    metals = sorted({e for c in [composition]+list(slab_compositions) for e in c.keys() if e not in nonmetal_symbols})
+    coefficients = np.zeros(len(slab_compositions))
+    if metals:
+        if len(slab_compositions) == 0:
+            raise ValueError("a configuration with metal atoms {} needs a reference slab".format(metals))
+        A = np.array([[float(s.get(e,0)) for s in slab_compositions] for e in metals])
+        b = np.array([float(composition.get(e,0)) for e in metals])
+        if np.linalg.matrix_rank(A) < len(slab_compositions):
+            raise ValueError("the reference slabs {} are not independent in their metal compositions, so the reference coefficients "
+                             "are not unique, remove the redundant reference slabs".format(slab_compositions))
+        coefficients = np.linalg.lstsq(A,b,rcond=None)[0]
+        if np.max(np.abs(A @ coefficients - b)) > tol:
+            raise ValueError("the metal composition {} is not a combination of the reference slab compositions {}, an additional "
+                             "reference slab is needed".format({e: composition.get(e,0) for e in metals},slab_compositions))
+    nonmetals = {e for c in [composition]+list(slab_compositions) for e in c.keys() if e in nonmetal_symbols}
+    gas = dict()
+    for e in nonmetals:
+        n = composition.get(e,0) - sum(a*s.get(e,0) for a,s in zip(coefficients,slab_compositions))
+        if abs(n) > tol:
+            gas[e] = float(n)
+    missing = [e for e in gas.keys() if e not in atom_bond_gas_reference_names]
+    if missing:
+        raise ValueError("there are no gas phase references for {}".format(missing))
+    return [float(a) for a in coefficients],gas
+
+def read_atom_bond_reference_slab(slab_dir):
+    """the structure of a reference slab folder (get_reference_slab_file)"""
+    path = get_reference_slab_file(slab_dir)
+    if path is None:
+        raise ValueError("The reference slab folder {} has no slab.xyz or slab_init.xyz".format(slab_dir))
+    return read(path)
+
+def get_free_atom_vibdata(dopt,dvib):
+    """
+    ase VibrationsData for a structure whose vibrations were computed for every atom not fixed by its FixAtoms
+    constraints (the "freeze fixed" constraint), raises ValueError if the Hessian does not cover exactly those atoms
+    """
+    atoms = read(dopt)
+    fixed = get_fixed_atom_indices(atoms)
+    inds = [i for i in range(len(atoms)) if i not in fixed]
+    with open(dvib,'r') as f:
+        H = np.asarray(json.load(f)["hessian"])
+    if H.size != (3*len(inds))**2:
+        raise ValueError("the vibrations in {} do not cover the {} free atoms of {}".format(dvib,len(inds),dopt))
+    return VibrationsData(atoms,H.reshape((len(inds),3,len(inds),3)),inds)
+
+def get_imaginary_frequencies(vibdata,tol=1.0e-3):
+    """magnitudes of the imaginary frequencies (cm^-1) of an ase VibrationsData object, those larger than tol"""
+    return [abs(np.complex128(x).imag) for x in vibdata.get_frequencies() if abs(np.complex128(x).imag) > tol]
+
+class AtomBondSurfaceConfiguration(SurfaceConfiguration):
+    """
+    statmech and thermochemistry of a whole cell configuration in the site-less atom-bond representation (every atom,
+    including every metal atom, explicit) whose vibrations were computed for every free atom
+    The configuration is referenced to reference slabs, with coefficients from get_atom_bond_reference_coefficients,
+    and to the gas phase references (CH4, H2O, H2 and NH3) for the nonmetal atoms left over: the reference slabs play the
+    role of the vacant site in SurfaceConfiguration, so the energy subtracted is the coefficient weighted sum of their
+    ZPE corrected energies and the vibrational partition function, entropy, enthalpy and heat capacity are those of
+    the configuration's modes minus the coefficient weighted reference slab modes. No 2D gas treatment is used (the low
+    frequency modes include slab phonons). The heat of formation, thermochemistry, NASA fit and RMG output are
+    SurfaceConfiguration's.
+    The configuration is invalid if its degrees of freedom do not match a reference slab (get_atom_bond_reference_problems)
+    or, for a transition state, if it has no imaginary frequency (it is a minimum, ex: an IRC endpoint), the problems
+    are listed in valid_info. Negative barriers are allowed (submerged barriers).
+    """
+    def __init__(self,
+                 atoms,
+                 mol,
+                 vibdata,
+                 name,
+                 reference_slabs,
+                 metal="",
+                 facet="",
+                 is_TS=False,
+                 c_ref=0.0,
+                 o_ref=0.0,
+                 h_ref=0.0,
+                 n_ref=0.0,
+                 valid=True,
+                 valid_info=None):
+        """
+        Args:
+            atoms: ase.Atoms object of the configuration (with its energy and FixAtoms constraints)
+            mol: atom-bond Molecule object of the configuration
+            vibdata: ase VibrationsData object for the free atoms of the configuration (get_free_atom_vibdata)
+            name: name of the configuration
+            reference_slabs: list of (ase.Atoms object with energy, VibrationsData) for each reference slab
+            metal, facet: labels for the RMG output
+            is_TS: if the configuration is a TS
+            c_ref, o_ref, h_ref, n_ref: ZPE corrected gas phase reference energies of CH4, H2O, H2 and NH3 [eV]
+            valid: if the configuration is valid for thermochemistry and kinetics calculations
+            valid_info: list of reasons the configuration is invalid
+        """
+        self._set_thermo_constants()
+        self.Eref = {'CH4': c_ref, 'H2O': o_ref, 'H2': h_ref, 'NH3': n_ref}  # eV
+
+        self.atoms = atoms
+        self.mol = mol
+        self.delta_sidt = None #read by compute_heat_of_formation
+        self.vibdata = vibdata
+        self.name = name
+        self.metal = metal
+        self.facet = facet
+        self.cat_element = metal
+        self.is_TS = is_TS
+        self.twoD_gas = False
+        self.site_num = 0
+        self.unit_cell_area_per_site = np.linalg.norm(np.cross(atoms.cell[0], atoms.cell[1])) * 10 ** -20
+        self.adsorbate_mass = 0.0
+
+        slab_atoms = [s for s,v in reference_slabs]
+        self.reference_coefficients,self.gas_composition = get_atom_bond_reference_coefficients(
+            get_element_counts(atoms.get_chemical_symbols()),[get_element_counts(s.get_chemical_symbols()) for s in slab_atoms])
+        self.composition = {e: self.gas_composition.get(e,0.0) for e in ['H','C','N','O']}
+        self.reference_slabs = reference_slabs
+        self.Eslab = sum(a*(s.get_potential_energy()+v.get_zero_point_energy()) for a,(s,v) in zip(self.reference_coefficients,reference_slabs))
+
+        problems = get_atom_bond_reference_problems(atoms,slab_atoms)
+        if is_TS and len(get_imaginary_frequencies(vibdata)) == 0:
+            problems.append("the transition state has no imaginary frequency")
+        self.valid_info = (list(valid_info) if valid_info else []) + problems
+        self.valid = valid and len(problems) == 0
+
+        self.energy_gas = 0 #cancels out in calculations
+        self.DFT_energy = self.atoms.get_potential_energy()
+        self.ZPE_energy = self.vibdata.get_zero_point_energy()
+        self.DFT_energy_units = 'eV'
+        self.ZPE_energy_units = 'eV'
+        self.adjacency_list = self.mol.to_adjacency_list()
+        self.formatted_adj_list = self.adjacency_list
+        self.freqs = [np.complex128(x).real for x in self.vibdata.get_frequencies()]
+        self.frequencies_units = 'cm-1'
+
+    def get_vibrational_thermo(self):
+        temperatures = [10.0]+self.temperature.tolist()+[1.0e7]
+        logQ,S_vib,dH_vib,Cv_vib = get_harmonic_vibrational_thermo([nu for nu in self.freqs if nu != 0],temperatures)
+        for a,(slab,vibdata) in zip(self.reference_coefficients,self.reference_slabs):
+            slab_freqs = [nu for nu in (np.complex128(x).real for x in vibdata.get_frequencies()) if nu != 0]
+            slab_logQ,S,dH,Cv = get_harmonic_vibrational_thermo(slab_freqs,temperatures)
+            logQ = logQ - a*slab_logQ
+            S_vib = S_vib - a*S
+            dH_vib = dH_vib - a*dH
+            Cv_vib = Cv_vib - a*Cv
+        self.Cv0_vib = Cv_vib[0]
+        self.Cvinf_vib = Cv_vib[-1]
+        self.Q_vib = np.exp(logQ[1:-1]) #relative to the reference slabs, so it stays finite
+        self.S_vib = S_vib[1:-1]
+        self.dH_vib = dH_vib[1:-1]
+        self.Cv_vib = Cv_vib[1:-1]
+
+class AtomBondKinetics(Kinetics):
+    """
+    kinetics of a reaction between two whole cell configurations in the site-less atom-bond representation (reactant,
+    transition state and product AtomBondSurfaceConfiguration objects with the same reference slabs): every reaction is
+    unimolecular in the cell, so the rate coefficients are in s^-1
+    """
+    def __init__(self,reactant,transition_state,product,reactant_mol,product_mol,metal="",facet="",family_comment="",valid=True):
+        Kinetics.__init__(self,[reactant],transition_state,reactant_mol,product_mol,1.0,metal,facet,products=[product],
+                          family_comment=family_comment,valid=valid)
+        self.rnum = 1
+        self.pnum = 1
+        self.reaction_str = reactant.name + " <=> " + product.name
+
+def read_atom_bond_run(path):
+    """
+    the configurations and reactions of a PyntaConfiguration run (path/configurations.json and path/reactions.json) as
+    dictionaries keyed by configuration name and by transition state name (TS<index>)
+    """
+    with open(os.path.join(path,"configurations.json"),'r') as f:
+        configurations = {c["name"]: c for c in json.load(f)}
+    with open(os.path.join(path,"reactions.json"),'r') as f:
+        reactions = {"TS"+str(r["index"]): r for r in json.load(f)}
+    return configurations,reactions
+
+def get_atom_bond_gas_references(path,check_finished=False):
+    """
+    the ZPE corrected gas phase reference energies of a PyntaConfiguration run (path/References/Gas, see
+    get_reference_energies) as keyword arguments for AtomBondSurfaceConfiguration ({"c_ref","o_ref","h_ref","n_ref"})
+    and the list of elements whose references are available
+    """
+    gas_path = os.path.join(path,"References","Gas")
+    if not os.path.isdir(gas_path):
+        return {"c_ref": 0.0, "o_ref": 0.0, "h_ref": 0.0, "n_ref": 0.0},[]
+    c_ref,o_ref,h_ref,n_ref,finished_atoms = get_reference_energies(gas_path,0,check_finished=check_finished)
+    return {"c_ref": c_ref, "o_ref": o_ref, "h_ref": h_ref, "n_ref": n_ref},finished_atoms
+
+def load_atom_bond_reference_slab(slab_dir,check_finished=False):
+    """
+    the optimized structure and free atom VibrationsData of a reference slab folder (slab.xyz and vib.json_vib.json), or
+    None if they are not computed yet (or, if check_finished, the folder is not marked complete)
+    """
+    dopt,dvib = os.path.join(slab_dir,"slab.xyz"),os.path.join(slab_dir,"vib.json_vib.json")
+    if os.path.exists(dopt) and os.path.exists(dvib) and (not check_finished or os.path.exists(os.path.join(slab_dir,"complete.sgnl"))):
+        return read(dopt),get_free_atom_vibdata(dopt,dvib)
+    return None
+
+def thermo_references_available(spc,finished_atoms):
+    """whether the gas phase references an AtomBondSurfaceConfiguration needs (its gas_composition) are available"""
+    return all(e in finished_atoms for e in spc.gas_composition.keys())
+
+def get_atom_bond_configuration_thermo(path,name,metal="",facet="",gas_references=None,check_finished=False,slabs=None):
+    """
+    AtomBondSurfaceConfiguration objects (run, with the xyz path as .xyz) for every optimized structure with vibrations
+    and the bonding of configuration name in the PyntaConfiguration run in path, referenced to the configuration's
+    reference slabs and the gas phase references (gas_references: keyword arguments from get_atom_bond_gas_references,
+    read from the run if None)
+    slabs: optional dictionary caching load_atom_bond_reference_slab results by folder
+    returns a dictionary mapping each structure's guess prefix to its AtomBondSurfaceConfiguration, empty if the
+    configuration (if check_finished) or one of its reference slabs is not finished
+    """
+    from pynta.transitionstate import atom_bond_mol_from_adjacency_list, get_atom_bond_configurations
+    configurations,_ = read_atom_bond_run(path)
+    c = configurations[name]
+    cdir = os.path.join(path,"Configurations",name)
+    if gas_references is None:
+        gas_references = get_atom_bond_gas_references(path,check_finished=check_finished)[0]
+    slabs = slabs if slabs is not None else dict()
+    for d in c["reference_slabs"]:
+        if d not in slabs:
+            slabs[d] = load_atom_bond_reference_slab(d,check_finished=check_finished)
+    ref = [slabs[d] for d in c["reference_slabs"]]
+    if (check_finished and not os.path.exists(os.path.join(cdir,"complete.sgnl"))) or any(r is None for r in ref):
+        return dict()
+    mol = atom_bond_mol_from_adjacency_list(c["adjlist"])
+    spcs = dict()
+    for prefix,(xyz,atoms) in get_atom_bond_configurations(cdir,mol).items():
+        dvib = os.path.join(cdir,prefix,"vib.json_vib.json")
+        if not os.path.exists(dvib):
+            continue
+        try:
+            spc = AtomBondSurfaceConfiguration(atoms,mol,get_free_atom_vibdata(xyz,dvib),name,ref,metal=metal,facet=facet,**gas_references)
+            spc.run()
+        except ValueError as e:
+            logging.warning("Could not compute the thermochemistry of {}: {}".format(xyz,e))
+            continue
+        spc.xyz = xyz
+        spcs[prefix] = spc
+    return spcs
+
+def get_atom_bond_ts_validation(d,guess,irc_concern_len=8,**geometry_kwargs):
+    """
+    validation of the atom-bond transition state guess in directory d (opt.xyz, vib.0.traj, irc_validation.json,
+    irc_forward_end.xyz, irc_reverse_end.xyz, irc_forward.traj, irc_reverse.traj; guess is its entry in the reaction's
+    info.json, with reactant_xyz and product_xyz) with validate_atom_bond_ts_result: valid if the IRC endpoints are the
+    reactant and product or a symmetry equivalent copy of them, or if an IRC is short or both end at the same target and
+    the geometry and imaginary mode match the reaction
+    the endpoint matching is redone from the IRC endpoints (validate_atom_bond_ts), so the validation follows the current
+    matching rules rather than those of the run, and the IRC step counts are taken from the IRC trajectories when they
+    were not recorded
+    """
+    from pynta.transitionstate import validate_atom_bond_ts, validate_atom_bond_ts_result, get_atom_bond_imaginary_mode
+    with open(os.path.join(d,"irc_validation.json"),'r') as f:
+        irc = json.load(f)
+    reactant,product = read(guess["reactant_xyz"]),read(guess["product_xyz"])
+    ends = [os.path.join(d,"irc_"+s+"_end.xyz") for s in ("forward","reverse")]
+    if all(os.path.exists(p) for p in ends):
+        irc = dict(irc,**validate_atom_bond_ts(read(ends[0]),read(ends[1]),reactant,product,lower_variants=irc.get("lower_variant")))
+    if "irc_steps" not in irc:
+        trajs = {s: os.path.join(d,"irc_"+s+".traj") for s in ("forward","reverse")}
+        if all(os.path.exists(p) for p in trajs.values()):
+            irc["irc_steps"] = {s: len(Trajectory(p))-1 for s,p in trajs.items()} #the trajectories start with the TS
+    dmode = os.path.join(d,"vib.0.traj")
+    if not irc["valid"] and not os.path.exists(dmode): #the geometry check needs the imaginary mode
+        return irc
+    mode = get_atom_bond_imaginary_mode(dmode) if os.path.exists(dmode) else None
+    return validate_atom_bond_ts_result(irc,read(os.path.join(d,"opt.xyz")),mode,reactant,product,irc_concern_len=irc_concern_len,
+                                        **geometry_kwargs)
+
+def get_atom_bond_kinetics(path,ts_name,metal="",facet="",gas_references=None,check_finished=False,slabs=None,structures=None):
+    """
+    AtomBondKinetics objects (run) for every transition state guess of reaction ts_name (TS<index>) in the
+    PyntaConfiguration run in path with its saddle point, vibrations and IRC validation, between the reactant and product
+    structures it was found between; a transition state is valid if its IRC endpoints are the reactant and product (or
+    a symmetry equivalent copy of them, or, when an IRC is short or both end at the same target, if its geometry and
+    imaginary mode match the reaction, see get_atom_bond_ts_validation) and its degrees of freedom match a reference slab
+    structures: optional dictionary mapping xyz paths to the AtomBondSurfaceConfiguration of those optimized structures
+        (see get_atom_bond_configuration_thermo), computed for the reaction's configurations if None
+    returns a dictionary mapping each guess index (string) to its AtomBondKinetics, empty if the transition state (if
+    check_finished) or one of its reference slabs is not finished
+    """
+    from pynta.transitionstate import atom_bond_mol_from_adjacency_list
+    _,reactions = read_atom_bond_run(path)
+    r = reactions[ts_name]
+    tdir = os.path.join(path,ts_name)
+    if gas_references is None:
+        gas_references = get_atom_bond_gas_references(path,check_finished=check_finished)[0]
+    slabs = slabs if slabs is not None else dict()
+    if structures is None:
+        structures = dict()
+        for name in {r["reactant_configuration"],r["product_configuration"]}:
+            for spc in get_atom_bond_configuration_thermo(path,name,metal=metal,facet=facet,gas_references=gas_references,
+                                                          check_finished=check_finished,slabs=slabs).values():
+                structures[spc.xyz] = spc
+    for d in r["reference_slabs"]:
+        if d not in slabs:
+            slabs[d] = load_atom_bond_reference_slab(d,check_finished=check_finished)
+    ref = [slabs[d] for d in r["reference_slabs"]]
+    if not os.path.exists(os.path.join(tdir,"info.json")) or (check_finished and not os.path.exists(os.path.join(tdir,"complete.sgnl"))) \
+            or any(x is None for x in ref):
+        return dict()
+    with open(os.path.join(tdir,"info.json"),'r') as f:
+        info = json.load(f)
+    reactant_mol = atom_bond_mol_from_adjacency_list(r["reactant"])
+    product_mol = atom_bond_mol_from_adjacency_list(r["product"])
+    comment = "{}\nreactant configuration: {}\nproduct configuration: {}\n".format(r["reaction"],r["reactant_configuration"],r["product_configuration"])
+    kins = dict()
+    for g in info["guesses"]:
+        d = os.path.join(tdir,str(g["index"]))
+        dopt,dvib,dval = os.path.join(d,"opt.xyz"),os.path.join(d,"vib.json_vib.json"),os.path.join(d,"irc_validation.json")
+        reactant = structures.get(g["reactant_xyz"])
+        product = structures.get(g["product_source_xyz"])
+        if not (os.path.exists(dopt) and os.path.exists(dvib) and os.path.exists(dval)) or reactant is None or product is None:
+            continue
+        irc = get_atom_bond_ts_validation(d,g)
+        ts_mol = Molecule().from_adjacency_list(g["transition_state"],check_consistency=False,raise_atomtype_exception=False,
+                                                raise_charge_exception=False)
+        try:
+            ts = AtomBondSurfaceConfiguration(read(dopt),ts_mol,get_free_atom_vibdata(dopt,dvib),ts_name,ref,metal=metal,facet=facet,
+                                              is_TS=True,valid=irc["valid"],
+                                              valid_info=[] if irc["valid"] else ["the IRC endpoints are not the reactant and product"+
+                                                  (" and the geometry and imaginary mode do not match the reaction" if "ts_geometry" in irc else "")],
+                                              **gas_references)
+            ts.run()
+            ts.xyz = dopt
+            kin = AtomBondKinetics(reactant,ts,product,reactant_mol,product_mol,metal=metal,facet=facet,
+                                   family_comment=comment,valid=ts.valid and reactant.valid and product.valid)
+            kin.run()
+        except ValueError as e:
+            logging.warning("Could not compute the kinetics of {}: {}".format(d,e))
+            continue
+        kins[str(g["index"])] = kin
+    return kins
+
+def postprocess_configurations(path,check_finished=False,metal="",facet=""):
+    """
+    Postprocess a PyntaConfiguration run into AtomBondSurfaceConfiguration and AtomBondKinetics objects
+    Each configuration's lowest energy (ZPE corrected) valid optimized structure is used for its thermochemistry and
+    each reaction's lowest forward barrier valid transition state (IRC endpoints are the reactant and product and the
+    degrees of freedom match a reference slab) for its kinetics, with the reactant and product structures the
+    transition state was found between (see get_atom_bond_configuration_thermo and get_atom_bond_kinetics).
+    Configurations and reactions are referenced to the reference slabs listed in path/configurations.json and
+    path/reactions.json (folders with slab.xyz and vib.json_vib.json) and to the gas phase references in
+    path/References/Gas (see get_reference_energies), configurations whose gas phase references are missing are left
+    out of the thermochemistry library but used for kinetics, where the references cancel.
+
+    Args:
+        path: directory of the PyntaConfiguration run
+        check_finished: if True only configurations, transition states and references with a complete.sgnl file are
+            postprocessed, so it can run during a workflow
+        metal, facet: labels for the RMG output
+
+    Returns:
+        spc_dict (configuration name -> lowest energy valid AtomBondSurfaceConfiguration), ts_dict (TS<i> -> lowest barrier
+        valid AtomBondKinetics), spc_dict_thermo (the configurations in spc_dict whose gas phase references are available)
+        and a JSON serializable summary of every configuration and reaction
+    """
+    path = os.path.abspath(path) #the run's json files store absolute structure paths, which key the structures
+    configurations,reactions = read_atom_bond_run(path)
+    gas_references,finished_atoms = get_atom_bond_gas_references(path,check_finished=check_finished)
+    summary = {"gas_references": {"CH4": gas_references["c_ref"], "H2O": gas_references["o_ref"], "H2": gas_references["h_ref"],
+                                  "NH3": gas_references["n_ref"], "available_elements": finished_atoms},
+               "configurations": dict(), "reactions": dict()}
+    slabs = dict()
+    structures = dict() #xyz path -> AtomBondSurfaceConfiguration of that optimized structure
+    spc_dict = dict()
+    spc_dict_thermo = dict()
+    ts_dict = dict()
+    for name,c in configurations.items():
+        spcs = get_atom_bond_configuration_thermo(path,name,metal=metal,facet=facet,gas_references=gas_references,
+                                                  check_finished=check_finished,slabs=slabs)
+        if len(spcs) == 0:
+            continue
+        structures.update({spc.xyz: spc for spc in spcs.values()})
+        available = {k: thermo_references_available(v,finished_atoms) for k,v in spcs.items()}
+        summary["configurations"][name] = {k: get_atom_bond_configuration_summary(v,c["reference_slabs"],available[k]) for k,v in spcs.items()}
+        valid = [k for k,v in spcs.items() if v.valid]
+        if valid:
+            best = min(valid,key=lambda k: spcs[k].energy)
+            spc_dict[name] = spcs[best]
+            if available[best]:
+                spc_dict_thermo[name] = spcs[best]
+            summary["configurations"][name]["lowest_energy_valid"] = best
+    for ts_name,r in reactions.items():
+        kins = get_atom_bond_kinetics(path,ts_name,metal=metal,facet=facet,gas_references=gas_references,check_finished=check_finished,
+                                      slabs=slabs,structures=structures)
+        if len(kins) == 0:
+            continue
+        summary["reactions"][ts_name] = {k: get_atom_bond_kinetics_summary(v,r,os.path.join(path,ts_name,k)) for k,v in kins.items()}
+        valid = {k:v for k,v in kins.items() if v.valid}
+        if valid:
+            k = min(valid,key=lambda x: valid[x].barrier_f)
+            ts_dict[ts_name] = valid[k]
+            summary["reactions"][ts_name]["lowest_barrier_valid"] = k
+    return spc_dict,ts_dict,spc_dict_thermo,summary
+
+def get_atom_bond_configuration_summary(spc,reference_slabs,thermo_references_available):
+    """JSON serializable summary of an AtomBondSurfaceConfiguration (with its structure's xyz path) for postprocessing.json"""
+    out = {"structure": spc.xyz, "valid": spc.valid, "problems": spc.valid_info, "reference_slabs": reference_slabs,
+           "reference_coefficients": spc.reference_coefficients, "gas_reference_composition": spc.gas_composition,
+           "energy_eV": spc.DFT_energy, "zpe_eV": spc.ZPE_energy, "reference_slab_energy_eV": spc.Eslab,
+           "thermo_references_available": thermo_references_available}
+    if thermo_references_available:
+        out.update({"Hf0_kJ_per_mol": spc.heat_of_formation_0K/1000.0, "Hf298_kJ_per_mol": spc.H[0]/1000.0,
+                    "S298_J_per_mol_K": spc.S[0], "nasa": repr(spc.nasa) if hasattr(spc,"nasa") else None})
+    return out
+
+def get_atom_bond_kinetics_summary(kin,reaction,ts_dir,temperatures=(298.15,500.0,1000.0,1500.0)):
+    """JSON serializable summary of an AtomBondKinetics object for postprocessing.json"""
+    ts,reactant,product = kin.transition_state,kin.reactants[0],kin.products[0]
+    imag = get_imaginary_frequencies(ts.vibdata)
+    k_f = {str(T): float(kin.kfs[int(np.argmin(np.abs(kin.temperature-T)))]) for T in temperatures}
+    k_r = {str(T): float(kin.krevs[int(np.argmin(np.abs(kin.temperature-T)))]) for T in temperatures}
+    return {"transition_state": os.path.join(ts_dir,"opt.xyz"), "reactant_structure": getattr(reactant,"xyz",None),
+            "product_structure": getattr(product,"xyz",None),
+            "reactant_configuration": reaction["reactant_configuration"], "product_configuration": reaction["product_configuration"],
+            "valid": kin.valid, "problems": ts.valid_info,
+            "barrier_forward_eV": kin.barrier_f, "barrier_reverse_eV": kin.barrier_r,
+            "reaction_energy_eV": (product.energy-product.Eslab) - (reactant.energy-reactant.Eslab),
+            "imaginary_frequencies_cm-1": imag, "arrhenius_forward": repr(kin.arr_f), "arrhenius_reverse": repr(kin.arr_r),
+            "k_forward_s-1": k_f, "k_reverse_s-1": k_r}
+
+def write_atom_bond_postprocessing(path,spc_dict,spc_dict_thermo,ts_dict,summary,metal="",facet=""):
+    """writes the RMG thermo and kinetics libraries (write_rmg_libraries) and postprocessing.json in the PyntaConfiguration run directory"""
+    write_rmg_libraries(path,spc_dict,spc_dict_thermo,ts_dict,metal,facet)
+    with open(os.path.join(path,"postprocessing.json"),'w') as f:
+        json.dump(summary,f,indent=1)
+
+def get_atom_bond_run_training_reactions(path,min_barrier=None,max_secondary_imaginary_frequency=None,exclude=(),name_prefix=None,
+                                         out_path=None,out_file=None):
+    """
+    stretch factor training reactions from the validated transition states of a postprocessed PyntaConfiguration run
+    (path/postprocessing.json, see postprocess_configurations), for review before they are added to the training set,
+    which is not modified
+    For each reaction with a valid transition state, the lowest forward barrier valid one, the reaction kept is the
+    optimized saddle point (opt.xyz) and the optimized minima it was found between (its entry in the reaction's
+    info.json; for a reaction found by the run, the relaxed IRC endpoints the run registered as its structures): the reactant
+    structure, whose atom order the saddle point has, and the product structure as optimized, with the product to
+    reactant atom map from the tracked mappings: the reaction's product Molecule onto the product structure (through its
+    configuration's Molecule, get_atom_bond_configurations) and onto the product aligned on the reactant, in reactant atom
+    order (the guess's product_mol_to_atoms_map), which must give the aligned product's bonds. Only transition states
+    whose IRC endpoints are those minima ("exact" in irc_validation.json) are used: an IRC endpoint is not optimized, and
+    the minima of a transition state validated through symmetry equivalent copies of the reactant and product are
+    elsewhere on the slab than its saddle point.
+    Reactions are left out (with the reason, under "skipped") if their name is in exclude (ex: reactions with a
+    configuration that is not a minimum), if either barrier (postprocessing.json, relative to the run's configurations)
+    is below min_barrier eV or if the saddle point has a second imaginary mode larger than
+    max_secondary_imaginary_frequency cm^-1 (both off by default: None)
+    Args:
+        path: directory of the PyntaConfiguration run
+        name_prefix: prefix for the names of the reactions found by the run (found_TS<i>_<guess>, which are not unique
+            across runs), default the run directory's name and "_"; target reactions keep their names
+        out_path: if given, the reactions are written there in the training set's format (save_atom_bond_ts_reaction:
+            <name>/{reactant,product,ts}.xyz and reaction.yaml, reactions.json), so the folders can be reviewed and moved
+            into the training set; it may not be the training set itself
+        out_file: if given, their stretch factor training data (get_atom_bond_stretch_data) is written there as JSON, in
+            the format of the training data file, which it may not be
+    Returns:
+        a dictionary with "reactions": a list of dictionaries (name, source, comment, reactant, product, ts (ase Atoms),
+        product_to_reactant_map, alignment (how the guess placed the product: "tracked" or "searched"), barrier_forward_eV,
+        barrier_reverse_eV, imaginary_frequencies_cm-1, data: the stretch factor training data) and "skipped": a list of
+        (reaction, reason)
+    """
+    from pynta.transitionstate import (atom_bond_ts_reactions_path, atom_bond_ts_training_file, get_atom_bond_stretch_data,
+        save_atom_bond_ts_reaction, get_atom_bond_reaction_configuration_structures, atom_bond_mol_from_adjacency_list)
+    path = os.path.abspath(path)
+    if out_path is not None and os.path.abspath(out_path) == os.path.abspath(atom_bond_ts_reactions_path):
+        raise ValueError("out_path is the training set, write the reactions somewhere else and move them in after review")
+    if out_file is not None and os.path.abspath(out_file) == os.path.abspath(atom_bond_ts_training_file):
+        raise ValueError("out_file is the training data file, write the data somewhere else and merge it after review")
+    name_prefix = name_prefix if name_prefix is not None else os.path.basename(path)+"_"
+    _,reactions = read_atom_bond_run(path)
+    with open(os.path.join(path,"postprocessing.json"),'r') as f:
+        summary = json.load(f)["reactions"]
+    #the structure paths stored in the run's files are absolute and the run directory may have moved since (another run
+    #may be where it was), so they are taken relative to path from their Configurations or TS<i> directory
+    def local(p):
+        parts = os.path.normpath(p).split(os.sep)
+        k = max(i for i,x in enumerate(parts) if x == "Configurations" or (x[:2] == "TS" and x[2:].isdigit()))
+        return os.path.join(path,*parts[k:])
+    out = {"reactions": [], "skipped": []}
+    for ts_name,r in sorted(reactions.items(),key=lambda x: int(x[0][2:])):
+        rxn = r["reaction"]
+        guesses = summary.get(ts_name,{})
+        best = guesses.get("lowest_barrier_valid")
+        if best is None:
+            out["skipped"].append((rxn,"no valid transition state"))
+            continue
+        if rxn in exclude:
+            out["skipped"].append((rxn,"excluded"))
+            continue
+        g = guesses[best]
+        Ef,Er = g["barrier_forward_eV"],g["barrier_reverse_eV"]
+        if min_barrier is not None and min(Ef,Er) < min_barrier:
+            out["skipped"].append((rxn,"barrier below {} eV (forward {:.3f}, reverse {:.3f})".format(min_barrier,Ef,Er)))
+            continue
+        imag = sorted(g["imaginary_frequencies_cm-1"],reverse=True)
+        if max_secondary_imaginary_frequency is not None and len(imag) > 1 and imag[1] > max_secondary_imaginary_frequency:
+            out["skipped"].append((rxn,"second imaginary mode of {:.1f} cm^-1".format(imag[1])))
+            continue
+        d = os.path.join(path,ts_name,best)
+        with open(os.path.join(d,"irc_validation.json"),'r') as f:
+            irc = json.load(f)
+        if not irc.get("exact"):
+            out["skipped"].append((rxn,"the IRC endpoints are symmetry equivalent copies of the reactant and product, not them"))
+            continue
+        with open(os.path.join(path,ts_name,"info.json"),'r') as f: #targets' and found reactions' guesses
+            guess = [x for x in json.load(f)["guesses"] if str(x["index"]) == str(best)][0]
+        R,TS = read(local(guess["reactant_xyz"])),read(os.path.join(d,"opt.xyz"))
+        #the product Molecule's tracked mapping onto its optimized structure, as the transition state estimate found it,
+        #and onto the aligned product (in reactant atom order) give the product to reactant map
+        pxyz = os.path.abspath(local(guess["product_source_xyz"]))
+        structures = {os.path.abspath(xyz):(atoms,pmap) for xyz,atoms,pmap in get_atom_bond_reaction_configuration_structures(
+            os.path.join(path,"Configurations",r["product_configuration"]),atom_bond_mol_from_adjacency_list(r["product"]),
+            r.get("product_configuration_map")).values()}
+        P,pmap = structures.get(pxyz,(None,None))
+        if pmap is None:
+            out["skipped"].append((rxn,"no tracked mapping of the product Molecule onto {}".format(pxyz)))
+            continue
+        m = {pmap[pm]:int(a) for pm,a in ((int(k),a) for k,a in guess["product_mol_to_atoms_map"].items())}
+        #the aligned product is the product moved by a symmetry operation (its fixed atoms put exactly on the reactant's),
+        #so the bonds can only differ at borderline contacts
+        aligned = read(local(guess["product_xyz"]))
+        to_r = lambda pairs: {tuple(sorted((m[i],m[j]))) for i,j in pairs}
+        if sorted(m) != list(range(len(P))) or not (to_r(get_atom_bond_graph_bonds(P)) ^ set(get_atom_bond_graph_bonds(aligned))) <= \
+                to_r(get_atom_bond_borderline_bonds(P)) | set(get_atom_bond_borderline_bonds(aligned)):
+            out["skipped"].append((rxn,"the tracked product mapping does not give the aligned product's bonds"))
+            continue
+        name = rxn if "found_from" not in r else name_prefix+rxn
+        try:
+            data = get_atom_bond_stretch_data(R,P,TS,m,reaction=name)
+        except Exception as e:
+            out["skipped"].append((rxn,"no stretch factor data: {}".format(repr(e))))
+            continue
+        out["reactions"].append({"name": name, "source": os.path.join(ts_name,best), "reactant": R, "product": P, "ts": TS,
+            "product_to_reactant_map": m, "alignment": guess.get("alignment"), "barrier_forward_eV": Ef, "barrier_reverse_eV": Er,
+            "imaginary_frequencies_cm-1": imag, "data": data, "comment": "{} from PyntaConfiguration run {} ({}/{}): the transition state and the minima it was found "
+            "between".format(rxn,path,ts_name,best)})
+    if out_path is not None:
+        for x in out["reactions"]:
+            save_atom_bond_ts_reaction(x["name"],x["reactant"],x["product"],x["ts"],x["product_to_reactant_map"],comment=x["comment"],path=out_path)
+    if out_file is not None:
+        with open(out_file,'w') as f:
+            json.dump([row for x in out["reactions"] for row in x["data"]],f,indent=1)
+    return out
